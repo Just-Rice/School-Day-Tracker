@@ -33,7 +33,7 @@ export class LocalStore implements DataStore {
       localStorage.setItem(this.prefix + k, JSON.stringify(clean(v)));
     } catch (e) {
       console.warn('Could not save to this browser', e);
-      throw new Error('Could not save to this browser (storage may be full or blocked).');
+      throw new Error('This browser’s storage is full or blocked.');
     }
     this.emit(k);
   }

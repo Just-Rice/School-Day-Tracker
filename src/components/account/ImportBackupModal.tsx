@@ -42,7 +42,7 @@ export default function ImportBackupModal({ backup, fileName, onClose, onDone }:
       setMode('merge');
       onDone(parts.join(', ') + '.');
     } catch (e) {
-      setError((e as Error).message || 'Could not import the backup.');
+      setError((e as Error).message || 'The backup didn’t go in. Nothing was changed.');
     } finally {
       setBusy(false);
     }
@@ -72,11 +72,11 @@ export default function ImportBackupModal({ backup, fileName, onClose, onDone }:
             <span className="muted small">
               {describeCounts(backup)}
               {backup.profile ? ', settings' : ''}
-              {when ? ` · saved ${when}` : ''}
+              {when ? `, saved ${when}` : ''}
             </span>
           </p>
           {backup.warnings.length > 0 && (
-            <div className="banner banner-warn acct-banner" role="status">
+            <div className="banner acct-banner" role="status">
               <ul className="acct-bullets">
                 {backup.warnings.map((w) => (
                   <li key={w}>{w}</li>

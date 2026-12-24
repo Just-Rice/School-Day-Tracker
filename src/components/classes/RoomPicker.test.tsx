@@ -74,12 +74,12 @@ describe('RoomPicker', () => {
     fireEvent.focus(screen.getByRole('combobox', { name: 'Room' }));
     fireEvent.click(await screen.findByRole('option', { name: /Room 214/ }));
     expect(changes.at(-1)).toEqual({ label: '214', mapKey: '214', mapSchool: 'hsn' });
-    expect(screen.getByText(/On the map: Room 214 · 2nd floor/)).toBeInTheDocument();
+    expect(screen.getByText(/On the map: Room 214, 2nd floor/)).toBeInTheDocument();
   });
 
   it('shows links from before rooms kept their school on the current map', async () => {
     renderPicker('cms', { label: '214', mapKey: '214' });
-    expect(await screen.findByText(/On the map: Room 214 · 1st floor/)).toBeInTheDocument();
+    expect(await screen.findByText(/On the map: Room 214, 1st floor/)).toBeInTheDocument();
   });
 
   it('drops a map link when the room is renamed at a school without a map', () => {

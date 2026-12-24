@@ -6,12 +6,7 @@ export default function AuthShell({ children, wide, accent }: { children: ReactN
   return (
     <div className="acct-screen" style={style}>
       <main className={'acct-panel' + (wide ? ' acct-panel-wide' : '')} id="main">
-        <div className="acct-brand">
-          <span className="acct-brand-mark" aria-hidden>
-            ◷
-          </span>
-          <span className="acct-brand-name">School Day Tracker</span>
-        </div>
+        <p className="acct-brand">School Day Tracker</p>
         {children}
       </main>
     </div>

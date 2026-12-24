@@ -25,7 +25,7 @@ const fs = vi.hoisted(() => {
     setDoc: vi.fn(async (..._a: unknown[]) => {}),
     deleteDoc: vi.fn(async (..._a: unknown[]) => {}),
     getDocs: vi.fn(async (ref: Ref) => ({ docs: [{ ref: { path: ref.path + '/x1' } }, { ref: { path: ref.path + '/x2' } }] })),
-    onSnapshot: vi.fn((ref: Ref, next: (s: unknown) => void, error?: (e: unknown) => void) => {
+    onSnapshot: vi.fn((ref: Ref, _options: object, next: (s: unknown) => void, error?: (e: unknown) => void) => {
       snapshots.set(ref.path, { next, error });
       return () => snapshots.delete(ref.path);
     }),
@@ -248,17 +248,50 @@ describe('createFirestoreStore', () => {
     expect(fs.deleteDoc.mock.calls.map((c) => (c[0] as { path: string }).path)).toEqual(['users/u1/classes/c9', 'users/u1/assignments/a9']);
   });
 
+  /** a classes snapshot: [id, has a change waiting][] */
+  const items = (docs: [string, boolean][], changed = docs.length) => ({
+    docs: docs.map(([id, hasPendingWrites]) => ({ id, data: () => ({ ...makeClass('stale') }), metadata: { hasPendingWrites } })),
+    docChanges: () => Array.from({ length: changed }),
+  });
+
+  it('counts the changes the server has not confirmed yet', async () => {
+    const store = createFirestoreStore('u1');
+    const pending = vi.fn();
+    const onClasses = vi.fn();
+    store.subscribePending!(pending);
+    expect(pending).toHaveBeenLastCalledWith(0);
+    store.subscribeProfile(vi.fn());
+    store.subscribeClasses(onClasses);
+    fs.snapshots.get('users/u1')!.next({ data: () => ({ schoolId: 'hsn' }), metadata: { hasPendingWrites: true } });
+    fs.snapshots.get('users/u1/classes')!.next(items([['a', true], ['b', false], ['c', true]]));
+    expect(pending).toHaveBeenLastCalledWith(3);
+
+    // a delete waits too, though its document is already gone
+    let confirm!: () => void;
+    fs.deleteDoc.mockReturnValueOnce(new Promise<void>((r) => (confirm = r)));
+    const deleted = store.deleteAssignment('x');
+    expect(pending).toHaveBeenLastCalledWith(4);
+    confirm();
+    await deleted;
+    expect(pending).toHaveBeenLastCalledWith(3);
+
+    // back online: only the marks change, so the classes aren't handed over again
+    fs.snapshots.get('users/u1/classes')!.next(items([['a', false], ['b', false], ['c', false]], 0));
+    expect(pending).toHaveBeenLastCalledWith(1);
+    expect(onClasses).toHaveBeenCalledTimes(1);
+  });
+
   it('maps snapshots, using the document id as the item id', () => {
     const store = createFirestoreStore('u1');
     const onProfile = vi.fn();
     const onClasses = vi.fn();
     store.subscribeProfile(onProfile);
     store.subscribeClasses(onClasses);
-    fs.snapshots.get('users/u1')!.next({ data: () => undefined });
+    fs.snapshots.get('users/u1')!.next({ data: () => undefined, metadata: { hasPendingWrites: false } });
     expect(onProfile).toHaveBeenCalledWith(null);
-    fs.snapshots.get('users/u1')!.next({ data: () => ({ schoolId: 'hsn', onboarded: true }) });
+    fs.snapshots.get('users/u1')!.next({ data: () => ({ schoolId: 'hsn', onboarded: true }), metadata: { hasPendingWrites: false } });
     expect(onProfile).toHaveBeenLastCalledWith({ schoolId: 'hsn', onboarded: true });
-    fs.snapshots.get('users/u1/classes')!.next({ docs: [{ id: 'real', data: () => ({ ...makeClass('stale') }) }] });
+    fs.snapshots.get('users/u1/classes')!.next(items([['real', false]]));
     expect(onClasses.mock.calls[0][0][0].id).toBe('real');
   });
 

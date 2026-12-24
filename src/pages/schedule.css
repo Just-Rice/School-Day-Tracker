@@ -127,7 +127,8 @@ span.line-room {
 }
 
 /* ----------------------------------------------------------- between bells: the takeover */
-:root[data-screen='bell'] {
+/* twice, to win over the dark theme's tokens */
+:root[data-screen='bell'][data-screen] {
   --bg: var(--school);
   --surface: var(--school);
   --text: #ffffff;
@@ -235,6 +236,7 @@ span.line-room {
   --size: 112;
 }
 .bells-kinds {
+  margin-top: 16px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -398,6 +400,20 @@ a.wk-block:hover strong {
     display: block;
     margin-top: auto;
   }
+  /* no room for a third line: the time stands beside the room */
+  .is-short .wk-block {
+    flex-flow: row wrap;
+    column-gap: 12px;
+  }
+  .is-short .wk-full {
+    flex-basis: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .is-short .wk-time {
+    margin: 0;
+  }
   .wk-why {
     display: block;
     margin-top: 4px;
@@ -431,6 +447,7 @@ a.wk-block:hover strong {
   z-index: 1;
 }
 .rot-table .is-today {
+  padding-inline: 12px;
   background: var(--accent-soft);
 }
 .rot-cell {

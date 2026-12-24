@@ -15,7 +15,7 @@ describe('RoomSearch', () => {
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: '21' } });
     const options = screen.getAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual(['Room 210Classroom · 2nd floor', 'Room 214Classroom · 2nd floor']);
+    expect(options.map((o) => o.textContent)).toEqual(['Room 210Classroom, 2nd floor', 'Room 214Classroom, 2nd floor']);
     expect(input).toHaveAttribute('aria-expanded', 'true');
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(options[1]).toHaveAttribute('aria-selected', 'true');

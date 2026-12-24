@@ -15,7 +15,7 @@ export default function AboutCard() {
           <a href="https://just-rice.github.io/hsn-3d/" target="_blank" rel="noreferrer">
             HSN in 3D
           </a>
-          {' · '}
+          {', '}
           <a href="https://just-rice.github.io/cms-3d/" target="_blank" rel="noreferrer">
             CMS in 3D
           </a>

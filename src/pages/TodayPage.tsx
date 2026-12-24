@@ -32,7 +32,7 @@ function span(minutes: number): { n: string; unit: string } {
 /** notes the calendar has for a day, without the ones the day type already says */
 function DayNotes({ day }: { day: DayInfo }) {
   const notes = day.notes.filter((n) => n !== day.bell?.name);
-  return notes.length ? <p className="big-note">{notes.join('. ')}</p> : null;
+  return notes.length ? <p className="big-note">{notes.flatMap((n) => n.split(' · ')).join('. ')}</p> : null;
 }
 
 export default function TodayPage() {

@@ -32,6 +32,7 @@ import {
   subtaskProgress,
   typeInfo,
   withCompletion,
+  workload,
 } from './homework';
 
 const T0 = new Date(2026, 9, 8, 12).getTime(); // Thu Oct 8 2026, noon
@@ -327,6 +328,28 @@ describe('dueSoonUntil', () => {
     const none = (date: ISODate): DayInfo => ({ date, isSchoolDay: false, reason: 'Loading schedule…', slots: [], notes: [] });
     expect(dueSoonUntil('2026-10-09', 2, none)).toBe('2026-10-11');
     expect(dueSoonUntil('2026-10-09', 2, getDay, 2)).toBe('2026-10-11');
+  });
+});
+
+describe('workload', () => {
+  const getDay = (date: ISODate): DayInfo => ({ date, isSchoolDay: !isWeekend(date) && !['2026-11-26', '2026-11-27'].includes(date), slots: [], notes: [] });
+  const a = (id: string, dueDate: ISODate, more: Partial<Assignment> = {}): Assignment => ({
+    id, title: id, dueDate, classId: null, type: 'homework', priority: 'medium', status: 'todo', links: [], subtasks: [], createdAt: 1, updatedAt: 1, ...more,
+  });
+  const ids = (list: Assignment[], today: ISODate) => workload(list, today, getDay).due.map((x) => x.id);
+
+  it('covers what is late and what the next school day needs, without what is done', () => {
+    const list = [a('late', '2026-10-05'), a('done', '2026-10-08', { status: 'done' }), a('tomorrow', '2026-10-08'), a('later', '2026-10-09')];
+    expect(ids(list, '2026-10-07')).toEqual(['late', 'tomorrow']);
+  });
+  it('shows Monday’s work on Friday, and reaches past Thanksgiving', () => {
+    expect(ids([a('mon', '2026-10-05'), a('tue', '2026-10-06')], '2026-10-02')).toEqual(['mon']);
+    expect(ids([a('mon', '2026-11-30')], '2026-11-25')).toEqual(['mon']);
+  });
+  it('adds up the time only when every assignment has one', () => {
+    const list = [a('x', '2026-10-08', { estimatedMinutes: 35 }), a('y', '2026-10-08', { estimatedMinutes: 40 })];
+    expect(workload(list, '2026-10-07', getDay).minutes).toBe(75);
+    expect(workload([...list, a('z', '2026-10-08')], '2026-10-07', getDay).minutes).toBeNull();
   });
 });
 

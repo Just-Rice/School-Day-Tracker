@@ -1,19 +1,19 @@
-import { Fragment, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ClassInfo, ClassRoom, MapRoom, SchoolId } from '../types';
-import { Button, Card, Chip, EmptyState, Page, Spinner } from '../components/ui';
-import ClassIcon from '../components/classes/ClassIcon';
-import DeleteClassDialog from '../components/classes/DeleteClassDialog';
+import { Big, Button, Card, EmptyState, Page, Spinner } from '../components/ui';
+import { useDeleteClass } from '../components/classes/useDeleteClass';
 import MeetingTimes from '../components/classes/MeetingTimes';
 import { floorName } from '../components/classes/RoomPicker';
-import { errorText, settleSoon } from '../lib/settle';
+import { useReceipt } from '../components/Receipt';
+import { settleSoon } from '../lib/settle';
 import { useData } from '../data/DataProvider';
 import { useNow, useSchedule } from '../hooks/useSchedule';
 import { isOverdue } from '../lib/homework';
-import { formatDate, formatTime, minutesNow, relativeDay, todayISO } from '../lib/dates';
+import { midSentence } from '../lib/week';
+import { bellTime, dayWord, formatDate, formatTime, minutesNow, relativeDay, toMinutes, todayISO } from '../lib/dates';
 import { roomMapElsewhere, roomMapKey, useSchoolMap, type SchoolMapState } from '../lib/mapData';
 import {
-  LEVEL_COLORS,
   TERM_LABELS,
   classAssignments,
   describeDays,
@@ -31,6 +31,8 @@ import {
 import { SCHOOLS } from '../schools';
 import type { ClassNavState } from './ClassEditPage';
 import './classes.css';
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function ClassDetailPage() {
   const { id } = useParams();
@@ -52,7 +54,6 @@ export default function ClassDetailPage() {
       <Page title="Class not found">
         <Card>
           <EmptyState
-            icon="🔍"
             title="This class doesn’t exist"
             action={
               <Link to="/classes" className="btn btn-primary">
@@ -86,16 +87,16 @@ function RoomInfo({ room, schoolId, map }: { room: ClassRoom; schoolId: SchoolId
     <div className="room-info">
       <div>
         <strong className="room-title">{mapRoom?.title ?? roomLabel(room)}</strong>
-        {mapRoom && <span className="muted"> · {floorName(schoolId, mapRoom.level)}</span>}
+        {mapRoom && <span className="muted">, {floorName(schoolId, mapRoom.level)}</span>}
       </div>
       {room.where && <div className="muted">{room.where}</div>}
       {key ? (
-        <div className="row room-links">
-          <Link className="btn btn-sm" to={`/map?to=${encodeURIComponent(key)}`}>
-            <span aria-hidden>📍</span> Show on map
+        <div className="links">
+          <Link to={`/map?to=${encodeURIComponent(key)}`}>
+            Show on map
           </Link>
-          <Link className="btn btn-sm" to={`/map?from=entrance&to=${encodeURIComponent(key)}`}>
-            <span aria-hidden>🚶</span> Directions from the front entrance
+          <Link to={`/map?from=entrance&to=${encodeURIComponent(key)}`}>
+            Directions from the front entrance
           </Link>
         </div>
       ) : (
@@ -126,9 +127,8 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
   const map = useSchoolMap(profile.schoolId);
   const navigate = useNavigate();
   const now = useNow(30000);
-  const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const say = useReceipt();
   const clock = profile.clock;
   const today = todayISO(now);
   const schoolId = profile.schoolId;
@@ -146,87 +146,85 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
 
   const act = async (fn: () => Promise<void>) => {
     setBusy(true);
-    setActionError(null);
     try {
       await fn();
-    } catch (e) {
-      setActionError(errorText(e));
+    } catch {
+      // the bar says what didn't work
     } finally {
       setBusy(false);
     }
   };
+  const name = cls.name || 'Untitled class';
   const duplicate = () =>
     act(async () => {
       const copy = duplicateClass(cls);
       await settleSoon(saveClass(copy));
       navigate(`/classes/${copy.id}/edit`);
     });
-  const toggleArchive = () => act(() => settleSoon(saveClass({ ...cls, archived: cls.archived ? undefined : true })));
+  const toggleArchive = () =>
+    act(async () => {
+      const put = (archived?: true) => settleSoon(saveClass({ ...cls, archived }));
+      const was = cls.archived ? true : undefined;
+      await put(was ? undefined : true);
+      const away = { title: `${name} is archived`, detail: 'Hidden from Today and Week' };
+      const back = { title: `${name} is back`, detail: 'On Today and Week again' };
+      say({ ...(was ? back : away), undo: () => put(was), redo: () => put(was ? undefined : true), undone: was ? away : back });
+    });
+  const remove = useDeleteClass(cls, {
+    onDeleting: () => onLeaving(true),
+    onDeleted: () => navigate('/classes', { replace: true }),
+    // the page follows the class again
+    onStopped: () => onLeaving(false),
+  });
 
   const missing = [!hasTeacher && 'teacher', cls.links.length === 0 && 'links', !hasCourse && 'materials and grading', !cls.notes && 'notes'].filter(Boolean) as string[];
 
-  let nextLine: ReactNode = null;
+  // the answer this page opens with: how long is left, or when it's next
+  let big: ReactNode = null;
   if (next) {
-    const where = roomLabel(next.room);
-    nextLine = next.now ? (
-      <p className="next-line">
-        <span className="next-dot" aria-hidden /> <strong>In class now</strong> · until {formatTime(next.slot.end, clock)}
-        {where && <> · {where}</>}
-      </p>
+    const where = next.room.label ? `, in ${next.room.label}` : '';
+    const cycle = next.day.cycleDay && schedule?.cycle.mode !== 'weekday' ? `, ${next.day.cycleDay.name}` : '';
+    const left = Math.max(1, Math.ceil(toMinutes(next.slot.end) - minutesNow(now)));
+    big = next.now ? (
+      <Big as="h2" size={112} n={left}>
+        {left === 1 ? 'minute' : 'minutes'} left{where}
+      </Big>
     ) : (
-      <p className="next-line">
-        <strong>Next class:</strong> {relativeDay(next.date, today)}
-        {next.day.cycleDay && schedule?.cycle.mode !== 'weekday' ? ` (${next.day.cycleDay.name})` : ''} · {formatTime(next.slot.start, clock)}
-        {where && <> · {where}</>}
-      </p>
+      <Big as="h2" size={112} n={bellTime(next.slot.start, clock)}>
+        {cap(dayWord(next.date, today))}
+        {cycle}
+        {where}
+      </Big>
     );
   }
+  const about = [
+    cls.level && cls.level !== 'Other' && cls.level,
+    cls.level && cls.level !== 'Other' ? midSentence(TERM_LABELS[cls.term] ?? cls.term) : (TERM_LABELS[cls.term] ?? cls.term),
+    cls.courseCode && `course ${cls.courseCode}`,
+    cls.section && `section ${cls.section}`,
+    cls.credits !== undefined && `${cls.credits} ${cls.credits === 1 ? 'credit' : 'credits'}`,
+  ].filter(Boolean);
 
   return (
     <Page
-      title={
-        <span className="detail-title">
-          <ClassIcon cls={cls} size={40} />
-          <span>{cls.name || 'Untitled class'}</span>
-        </span>
-      }
+      title={name}
+      subtitle={about.join(', ')}
       actions={
-        <Link to={`/classes/${cls.id}/edit`} state={editState} className="btn btn-primary">
+        <Link to={`/classes/${cls.id}/edit`} state={editState} className="btn">
           Edit
         </Link>
       }
     >
-      <div className="class-hero" style={{ '--cls': cls.color } as CSSProperties}>
-        <div className="row">
-          {cls.level && <Chip color={LEVEL_COLORS[cls.level]}>{cls.level}</Chip>}
-          <Chip>{TERM_LABELS[cls.term] ?? cls.term}</Chip>
-          {cls.courseCode && <Chip title="Course code">Course {cls.courseCode}</Chip>}
-          {cls.section && <Chip title="Section">Section {cls.section}</Chip>}
-          {cls.credits !== undefined && (
-            <Chip>
-              {cls.credits} credit{cls.credits === 1 ? '' : 's'}
-            </Chip>
-          )}
-          {cls.archived && <Chip color="var(--warn)">Archived</Chip>}
-        </div>
-        {nextLine}
-      </div>
-
+      {big}
       {cls.archived && (
-        <div className="banner banner-info cls-banner row">
-          <span>This class is archived, so it’s hidden from your schedule.</span>
+        <div className="banner cls-banner row">
+          <span>This class is archived, so it’s hidden from Today and Week.</span>
           <span className="spacer" />
           <Button small onClick={toggleArchive} disabled={busy}>
-            Unarchive
+            Bring it back
           </Button>
         </div>
       )}
-      {actionError && (
-        <div className="banner banner-error" role="alert">
-          {actionError}
-        </div>
-      )}
-
       <div className="detail-grid">
         <Card title="When" className="detail-when">
           {cls.periods.length === 0 ? (
@@ -244,7 +242,7 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
             <>
               <p className="when-summary">
                 {describePeriods(cls.periods, null)}
-                {cls.days?.length ? ` · ${describeDays(cls.days, null)}` : ''}
+                {cls.days?.length ? `, ${describeDays(cls.days, null)}` : ''}
               </p>
               <p className="muted small">{scheduleError ?? 'There’s no bell schedule, so times aren’t shown.'}</p>
             </>
@@ -275,13 +273,13 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
         <Card
           title="Homework"
           actions={
-            <Link to={`/homework/new?classId=${encodeURIComponent(cls.id)}`} className="btn btn-sm">
-              + Add assignment
+            <Link to={`/homework/new?classId=${encodeURIComponent(cls.id)}`}>
+              Add homework
             </Link>
           }
         >
           {hw.open.length === 0 ? (
-            <p className="muted">Nothing due for this class{hw.done ? ` · ${hw.done} done` : ''}.</p>
+            <p className="muted">Nothing due for this class{hw.done ? `, ${hw.done} done` : ''}.</p>
           ) : (
             <>
               <ul className="list cd-hw-list">
@@ -294,8 +292,8 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
                         {a.title || 'Untitled'}
                       </Link>
                       <span className={'small nowrap ' + (overdue ? 'cd-hw-overdue' : 'muted')}>
-                        {overdue ? 'Overdue · ' : ''}
-                        {a.dueDate ? relativeDay(a.dueDate, today) : 'No due date'}
+                        {overdue ? 'Was due ' : ''}
+                        {a.dueDate ? (overdue ? relativeDay(a.dueDate, today).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase()) : relativeDay(a.dueDate, today)) : 'No due date'}
                         {a.dueTime ? `, ${formatTime(a.dueTime, clock)}` : ''}
                       </span>
                     </li>
@@ -305,7 +303,7 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
               {(hw.open.length > 8 || hw.done > 0) && (
                 <p className="muted small cd-hw-foot">
                   {hw.open.length > 8 && <Link to={`/homework?class=${encodeURIComponent(cls.id)}`}>{hw.open.length - 8} more</Link>}
-                  {hw.open.length > 8 && hw.done > 0 && ' · '}
+                  {hw.open.length > 8 && hw.done > 0 && ', '}
                   {hw.done > 0 && `${hw.done} done`}
                 </p>
               )}
@@ -353,8 +351,8 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
                     {t.office}
                     {officeRoom && (
                       <>
-                        {' · '}
-                        <Link to={`/map?from=entrance&to=${encodeURIComponent(officeRoom.key)}`}>Directions</Link>
+                        {', '}
+                        <Link to={`/map?from=entrance&to=${encodeURIComponent(officeRoom.key)}`}>directions</Link>
                       </>
                     )}
                   </dd>
@@ -380,7 +378,7 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
                 return (
                   <li key={i}>
                     <ExtLink href={href}>{l.label || hostOf(l.url)}</ExtLink>
-                    {l.label && <span className="muted small"> · {hostOf(l.url)}</span>}
+                    {l.label && <span className="muted">, {hostOf(l.url)}</span>}
                   </li>
                 );
               })}
@@ -429,7 +427,7 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
               {cls.customFields.map((f, i) => (
                 <Fragment key={i}>
                   <dt>{f.key}</dt>
-                  <dd>{/^https?:\/\/\S+$/.test(f.value) ? <ExtLink href={safeHref(f.value)}>{f.value}</ExtLink> : <Pre>{f.value || '—'}</Pre>}</dd>
+                  <dd>{/^https?:\/\/\S+$/.test(f.value) ? <ExtLink href={safeHref(f.value)}>{f.value}</ExtLink> : <Pre>{f.value || 'Not filled in'}</Pre>}</dd>
                 </Fragment>
               ))}
             </dl>
@@ -451,29 +449,19 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
           Duplicate
         </Button>
         <Button onClick={toggleArchive} disabled={busy}>
-          {cls.archived ? 'Unarchive' : 'Archive'}
+          {cls.archived ? 'Bring back' : 'Archive'}
         </Button>
-        <Button variant="danger" onClick={() => setDeleting(true)} disabled={busy}>
+        <Button variant="danger" onClick={remove.start} disabled={busy || remove.busy}>
           Delete
         </Button>
         <span className="spacer" />
         <span className="muted small">
           Added {formatDate(todayISO(new Date(cls.createdAt)), { weekday: false })}
-          {cls.updatedAt - cls.createdAt > 60000 ? ` · edited ${formatDate(todayISO(new Date(cls.updatedAt)), { weekday: false })}` : ''}
+          {cls.updatedAt - cls.createdAt > 60000 ? `, edited ${formatDate(todayISO(new Date(cls.updatedAt)), { weekday: false })}` : ''}
         </span>
       </div>
 
-      <DeleteClassDialog
-        cls={cls}
-        open={deleting}
-        onClose={() => {
-          setDeleting(false);
-          // only reachable when the delete failed or never started: the page follows the class again
-          onLeaving(false);
-        }}
-        onDeleting={() => onLeaving(true)}
-        onDeleted={() => navigate('/classes', { replace: true })}
-      />
+      {remove.dialog}
     </Page>
   );
 }

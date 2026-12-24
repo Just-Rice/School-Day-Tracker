@@ -28,7 +28,7 @@ export default function DataCard() {
       downloadBackup(makeBackup({ profile, classes, assignments }), name);
       setExported(name);
     } catch {
-      setExportError('Could not create the backup file in this browser.');
+      setExportError('This browser couldn’t make the backup file. Nothing was changed.');
     }
   };
 
@@ -57,14 +57,14 @@ export default function DataCard() {
         <li>
           <div className="acct-data-text">
             <strong>Export backup</strong>
-            <p className="muted small">Download {describeCounts({ classes, assignments })} and your settings as one file. Keep it somewhere safe, or use it to move to another browser.</p>
+            <p className="muted">Download {describeCounts({ classes, assignments })} and your settings as one file. Keep it somewhere safe, or use it to move to another browser.</p>
           </div>
           <div className="acct-data-actions">
             <Button onClick={exportNow}>Export backup</Button>
           </div>
           {exported && (
             <p className="acct-data-result small" role="status">
-              ✓ Saved <span className="acct-file">{exported}</span> to your downloads.
+              Saved <span className="acct-file">{exported}</span> to your downloads.
             </p>
           )}
           {exportError && (
@@ -77,15 +77,14 @@ export default function DataCard() {
         <li>
           <div className="acct-data-text">
             <strong>Import backup</strong>
-            <p className="muted small">Restore a backup file into {where}. You’ll choose whether to merge it with what’s here or replace everything.</p>
+            <p className="muted">Restore a backup file into {where}. You’ll choose whether to merge it with what’s here or replace everything.</p>
           </div>
           <div className="acct-data-actions">
-            <Button onClick={() => fileRef.current?.click()}>Import backup…</Button>
+            <Button onClick={() => fileRef.current?.click()}>Import backup</Button>
             <input ref={fileRef} type="file" accept=".json,application/json,text/plain" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void onFile(e)} />
           </div>
           {importMsg && (
             <p className={importMsg.ok ? 'acct-data-result small' : 'acct-error-text small'} role={importMsg.ok ? 'status' : 'alert'}>
-              {importMsg.ok ? '✓ ' : ''}
               {importMsg.text}
             </p>
           )}
@@ -96,14 +95,14 @@ export default function DataCard() {
             <div className="acct-data-text">
               <strong>This device’s data</strong>
               {dc.phase === 'cleared' ? (
-                <p className="muted small">Removed from this browser. Your account has everything.</p>
+                <p className="muted">Removed from this browser. Your account has everything.</p>
               ) : dc.phase === 'copied' ? (
                 <p className="small" role="status">
-                  ✓ Copied {dc.copied && countPhrase(dc.copied.classes, dc.copied.assignments) !== 'nothing new' ? countPhrase(dc.copied.classes, dc.copied.assignments) : 'everything'} to your
+                  Copied {dc.copied && countPhrase(dc.copied.classes, dc.copied.assignments) !== 'nothing new' ? countPhrase(dc.copied.classes, dc.copied.assignments) : 'everything'} to your
                   account. You can now remove the separate copy kept in this browser.
                 </p>
               ) : (
-                <p className="muted small">
+                <p className="muted">
                   This browser still has {countPhrase(dc.local.classes, dc.local.assignments)} saved from before you signed in. Copy {dc.local.classes + dc.local.assignments === 1 ? 'it' : 'them'} to
                   your account; anything your account already has a newer version of is left alone.
                 </p>
@@ -129,11 +128,11 @@ export default function DataCard() {
         <li>
           <div className="acct-data-text">
             <strong className="acct-danger-title">Delete all my data</strong>
-            <p className="muted small">Permanently erase your classes, homework and settings {user ? 'from your account on every device' : 'from this browser'}.</p>
+            <p className="muted">Permanently erase your classes, homework and settings {user ? 'from your account on every device' : 'from this browser'}.</p>
           </div>
           <div className="acct-data-actions">
             <Button variant="danger" onClick={() => setDeleting(true)}>
-              Delete…
+              Delete everything
             </Button>
           </div>
         </li>

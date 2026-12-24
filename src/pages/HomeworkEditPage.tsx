@@ -23,7 +23,6 @@ import {
   nextMeetingDate,
   normalizeAssignment,
   rebaseEdits,
-  relativeDue,
   withCompletion,
 } from '../lib/homework';
 import './homework.css';
@@ -186,7 +185,7 @@ function AssignmentEditor({ id }: { id?: string }) {
   }
 
   const quickDue: { label: string; date: ISODate | null; hint?: string }[] = [
-    { label: 'Next class', date: nextClass, hint: nextClass ? relativeDue(nextClass, today) : undefined },
+    { label: 'Next class', date: nextClass, hint: nextClass ? dayWord(nextClass, today) : undefined },
     { label: 'Tomorrow', date: addDays(today, 1) },
     { label: 'In a week', date: addDays(today, 7) },
   ];

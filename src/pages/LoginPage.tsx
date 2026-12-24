@@ -89,7 +89,7 @@ export default function LoginPage() {
             This copy of School Day Tracker runs in <strong>local mode</strong>: your classes, homework and settings are saved in this browser on this device only. Nothing is sent anywhere.
           </p>
           <p className="muted small">
-            To move your data to another device, use <strong>Settings → Export backup</strong> here and <strong>Import backup</strong> there. Signing in and syncing work on copies of the app that have
+            To move your data to another device, use <strong>Export backup</strong> in Settings here and <strong>Import backup</strong> there. Signing in and syncing work on copies of the app that have
             a Firebase project set up.
           </p>
           <div className="row acct-actions">

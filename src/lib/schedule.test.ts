@@ -642,19 +642,19 @@ describe('meetingTimes / summarizeMeetingTimes', () => {
   });
 
   it('summarizes, grouping days with the same times', () => {
-    expect(summarizeMeetingTimes(rotation(), { periods: ['3'] })).toBe('Day 1 · 10:25–11:15 AM; Day 2 · 8:55–9:45 AM; Days 3, 4 · 9:50–10:40 AM');
-    expect(summarizeMeetingTimes(rotation(), { periods: ['1'] }, '24h')).toBe('Days 1, 3, 4 · 08:00–08:50');
-    expect(summarizeMeetingTimes(rotation(), { periods: ['1', '2'], days: ['D3'] })).toBe('Day 3 · 8:00–8:50 AM & 8:55–9:45 AM');
+    expect(summarizeMeetingTimes(rotation(), { periods: ['3'] })).toBe('Day 1: 10:25–11:15 AM; Day 2: 8:55–9:45 AM; Days 3, 4: 9:50–10:40 AM');
+    expect(summarizeMeetingTimes(rotation(), { periods: ['1'] }, '24h')).toBe('Days 1, 3, 4: 08:00–08:50');
+    expect(summarizeMeetingTimes(rotation(), { periods: ['1', '2'], days: ['D3'] })).toBe('Day 3: 8:00–8:50 AM & 8:55–9:45 AM');
     expect(summarizeMeetingTimes(rotation(), { periods: ['9'] })).toBe('');
   });
 
   it('says every day when all cycle days match', () => {
-    expect(summarizeMeetingTimes(weekdaySchedule(), { periods: ['2'] })).toBe('Mon, Tue, Thu, Fri · 8:55–9:45 AM');
+    expect(summarizeMeetingTimes(weekdaySchedule(), { periods: ['2'] })).toBe('Mon, Tue, Thu, Fri: 8:55–9:45 AM');
     const s = weekdaySchedule();
     delete s.bells[0].days.wed;
-    expect(summarizeMeetingTimes(s, { periods: ['2'] })).toBe('Every day · 8:55–9:45 AM');
+    expect(summarizeMeetingTimes(s, { periods: ['2'] })).toBe('Every day: 8:55–9:45 AM');
     s.cycle.days = [];
-    expect(summarizeMeetingTimes(s, { periods: ['2'] })).toBe('Every day · 8:55–9:45 AM');
+    expect(summarizeMeetingTimes(s, { periods: ['2'] })).toBe('Every day: 8:55–9:45 AM');
   });
 });
 
@@ -715,8 +715,8 @@ describe('upcomingCalendar', () => {
 describe('describeOverride / cleanOverride', () => {
   const s = rotation();
   it('describes day changes', () => {
-    expect(describeOverride({ noSchool: true, name: 'Snow day' }, s)).toBe('Snow day · No school');
-    expect(describeOverride({ cycleDay: 'D3', bell: 'early' }, s)).toBe('Day 3 · Early dismissal bell');
+    expect(describeOverride({ noSchool: true, name: 'Snow day' }, s)).toBe('Snow day, No school');
+    expect(describeOverride({ cycleDay: 'D3', bell: 'early' }, s)).toBe('Day 3, Early dismissal bell');
     expect(describeOverride({ noSchool: false }, s)).toBe('Make-up school day');
     expect(describeOverride({ name: 'Early dismissal', bell: 'early' }, s)).toBe('Early dismissal');
     expect(describeOverride({ bell: 'gone' }, null)).toBe('gone bell');

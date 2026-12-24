@@ -116,7 +116,7 @@ export default function EmailAuthForm({ initialMode = 'signin' }: { initialMode?
               <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show password
             </label>
             {mode === 'signin' && (
-              <button type="button" className="acct-link small" onClick={() => pick('reset')}>
+              <button type="button" className="link" onClick={() => pick('reset')}>
                 Forgot password?
               </button>
             )}
@@ -128,7 +128,7 @@ export default function EmailAuthForm({ initialMode = 'signin' }: { initialMode?
           </div>
         )}
         {sentTo && (
-          <div className="banner banner-info acct-banner" role="status">
+          <div className="banner acct-banner" role="status">
             If there’s an account for <strong>{sentTo}</strong>, a reset link is on its way. Check your inbox (and spam folder), then come back and sign in.
           </div>
         )}

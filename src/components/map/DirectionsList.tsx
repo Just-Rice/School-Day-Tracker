@@ -3,22 +3,6 @@
 import type { DirectionStep, Directions } from '../../lib/directions';
 import { formatDistance } from '../../lib/directions';
 
-function stepIcon(s: DirectionStep): string {
-  switch (s.kind) {
-    case 'start':
-      return '●';
-    case 'arrive':
-      return '⚑';
-    case 'stairs':
-      return /\bup\b/.test(s.text) ? '↗' : '↘';
-    case 'turn':
-      if (/turn around/i.test(s.text)) return '↶';
-      return /\bleft\b/.test(s.text) ? '↰' : '↱';
-    default:
-      return '↑';
-  }
-}
-
 export default function DirectionsList({ directions, floorNames, onStep }: { directions: Directions; floorNames: string[]; onStep(step: DirectionStep): void }) {
   const { steps, totalMeters, minutes } = directions;
   let lastLevel = steps[0]?.level ?? 0;
@@ -28,7 +12,7 @@ export default function DirectionsList({ directions, floorNames, onStep }: { dir
         <strong>
           {minutes} min walk
         </strong>
-        <span className="muted"> · {formatDistance(totalMeters)}</span>
+        <span className="muted">, {formatDistance(totalMeters)}</span>
       </p>
       <ol className="mp-steps">
         {steps.map((s, i) => {
@@ -38,9 +22,6 @@ export default function DirectionsList({ directions, floorNames, onStep }: { dir
             <li key={i} className={`mp-step k-${s.kind}`}>
               {floorChange && <div className="mp-step-floor">{floorNames[s.level] ?? `Floor ${s.level + 1}`}</div>}
               <button type="button" className="mp-step-btn" onClick={() => onStep(s)}>
-                <span className="mp-step-icon" aria-hidden>
-                  {stepIcon(s)}
-                </span>
                 <span className="mp-step-text">{s.text}</span>
               </button>
             </li>

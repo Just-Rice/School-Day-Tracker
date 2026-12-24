@@ -55,7 +55,7 @@ function readDate(text: string, today: ISODate): { date: ISODate; at: number; le
     const word = m[2];
     const full = DAYS.includes(word.toLowerCase());
     // 'SAT practice' and 'sun diagram' aren't days: a short form counts after a comma, 'due', 'next' and such, or last
-    const last = m.index + m[0].length >= text.trimEnd().length;
+    const last = (m.index ?? 0) + m[0].length >= text.trimEnd().length;
     if (!full && (/^(SAT|SUN)$/.test(word) || !(last || m[1] || /[,;]|\b(due|by|on|for)\s/i.test(m[0])))) return null;
     const day = DAYS.findIndex((d) => d.startsWith(word.toLowerCase().slice(0, 3)));
     if (m[1]?.toLowerCase() === 'next') return addDays(startOfWeek(today), 7 + ((day + 6) % 7));

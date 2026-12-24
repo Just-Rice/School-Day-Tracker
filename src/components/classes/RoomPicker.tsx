@@ -88,7 +88,7 @@ export default function RoomPicker({
   else if (linked)
     status = (
       <span className="field-hint room-status room-linked">
-        <span aria-hidden>📍</span> On the map: {linked.title} · {floorName(schoolId, linked.level)}
+        On the map: {linked.title}, {floorName(schoolId, linked.level)}
       </span>
     );
   else if (elsewhere)
@@ -132,7 +132,7 @@ export default function RoomPicker({
         />
         {value.label && (
           <button type="button" className="combo-clear" aria-label={`Clear ${label.toLowerCase()}`} onClick={() => onChange({ label: '' })}>
-            ✕
+            Clear
           </button>
         )}
         <ul id={listId} role="listbox" className="combo-list" hidden={!showList} aria-label={`${school.short} rooms`}>
@@ -150,7 +150,7 @@ export default function RoomPicker({
             >
               <span className="combo-title">{r.title}</span>
               <span className="combo-meta">
-                {[TYPE_NAMES[r.type], floorName(schoolId, r.level)].filter(Boolean).join(' · ')}
+                {[TYPE_NAMES[r.type], floorName(schoolId, r.level)].filter(Boolean).join(', ')}
               </span>
             </li>
           ))}

@@ -1,5 +1,5 @@
 import { useEffect, type MouseEvent } from 'react';
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useData } from '../data/DataProvider';
 import { SCHOOLS } from '../schools';
@@ -48,6 +48,12 @@ export default function Layout() {
   const sync = useSyncLine();
   const loc = useLocation();
   useAppearance();
+  // a new screen opens at its top; Back keeps the place the browser restores
+  const back = useNavigationType() === 'POP';
+  useEffect(() => {
+    if (!back) document.documentElement.scrollTop = 0;
+    // only when the screen changes, not when its filters do
+  }, [loc.pathname]);
 
   if (authLoading || loading) {
     return (

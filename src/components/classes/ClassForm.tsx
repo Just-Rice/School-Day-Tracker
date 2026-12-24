@@ -12,18 +12,17 @@ import {
   cycleDayName,
   describeDays,
   describePeriods,
+  meetingSummary,
   periodConflicts,
   prepareClass,
-  suggestIcon,
   validateClass,
   withClassDefaults,
   type PeriodConflict,
 } from '../../lib/classes';
 import { rebaseEdits } from '../../lib/homework';
+import { useReceipt } from '../Receipt';
 import { Button, Card, Field, Modal, Spinner, useUnsavedChanges } from '../ui';
 import ChoiceChips, { type Choice } from './ChoiceChips';
-import ColorPicker from './ColorPicker';
-import IconPicker from './IconPicker';
 import RoomPicker from './RoomPicker';
 import { AltRoomsEditor, CustomFieldsEditor, LinksEditor } from './RowEditors';
 import { meetingLine } from './MeetingTimes';
@@ -54,7 +53,7 @@ function periodChoices(schedule: SchoolSchedule, selected: string[]): Choice[] {
 function ConflictWarning({ conflicts, schedule }: { conflicts: PeriodConflict[]; schedule: SchoolSchedule | null }) {
   if (!conflicts.length) return null;
   return (
-    <div className="banner banner-warn cls-banner" role="status">
+    <div className="banner cls-banner" role="status">
       <strong>Shares a period with another class.</strong>
       <ul>
         {conflicts.map((x) => (
@@ -76,6 +75,7 @@ export default function ClassForm({
   onCancel,
   onDelete,
   leaving,
+  error,
 }: {
   initial: ClassInfo;
   isNew: boolean;
@@ -85,8 +85,11 @@ export default function ClassForm({
   onDelete?: () => void;
   /** the page is leaving on its own (the class is being deleted): unsaved edits don't matter */
   leaving?: boolean;
+  /** something outside the form went wrong (a delete) */
+  error?: string | null;
 }) {
-  const { profile, classes, saveClass } = useData();
+  const { profile, classes, saveClass, deleteClass } = useData();
+  const say = useReceipt();
   const { schedule, loading: scheduleLoading } = useSchedule();
   const schoolId = profile.schoolId;
   const clock = profile.clock;
@@ -102,8 +105,6 @@ export default function ClassForm({
   const [creditsText, setCreditsText] = useState(initial.credits?.toString() ?? '');
   const [periodsText, setPeriodsText] = useState(initial.periods.join(', '));
   const [daysText, setDaysText] = useState((initial.days ?? []).join(', '));
-  // the icon we filled in from the name; null once the user picks one themselves
-  const autoIcon = useRef<string | null>(isNew && !initial.icon ? '' : null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const errors = validateClass(c);
@@ -129,16 +130,6 @@ export default function ClassForm({
   const set = (patch: Partial<ClassInfo>) => setC((prev) => ({ ...prev, ...patch }));
   const setTeacher = (patch: Partial<Teacher>) => setC((prev) => ({ ...prev, teacher: { ...prev.teacher, ...patch } }));
 
-  const setName = (name: string) => {
-    const patch: Partial<ClassInfo> = { name };
-    if (autoIcon.current !== null && (c.icon ?? '') === autoIcon.current) {
-      const guess = suggestIcon(name) ?? '';
-      patch.icon = guess;
-      autoIcon.current = guess;
-    }
-    set(patch);
-  };
-
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
@@ -154,6 +145,13 @@ export default function ClassForm({
     const out = prepareClass(live ? rebaseEdits(initial, c, withClassDefaults(live)) : c, cycleIds);
     try {
       await settleSoon(saveClass(out));
+      say({
+        title: live ? `${out.name} is saved` : `${out.name} is in`,
+        detail: meetingSummary(out, schedule) || undefined,
+        undo: () => settleSoon(live ? saveClass(live) : deleteClass(out.id)),
+        redo: () => settleSoon(saveClass(out)),
+        undone: { title: live ? `${live.name} is back to how it was` : `${out.name} is gone again` },
+      });
       unsaved.allowLeave();
       onSaved(out.id);
     } catch (err) {
@@ -200,7 +198,7 @@ export default function ClassForm({
         )}
         {c.periods.length > 0 &&
           (neverMeets ? (
-            <div className="banner banner-warn cls-banner" role="status">
+            <div className="banner cls-banner" role="status">
               With these days, this class never meets: {describePeriods(c.periods, schedule)} isn’t on the {describeDays(c.days, schedule)} schedule.
             </div>
           ) : (
@@ -251,7 +249,7 @@ export default function ClassForm({
             <input
               id={id('name')}
               value={c.name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => set({ name: e.target.value })}
               placeholder="e.g. AP Chemistry"
               autoFocus={isNew}
               required
@@ -259,24 +257,9 @@ export default function ClassForm({
               autoComplete="off"
             />
           </Field>
-          <div className="field-wide">
-            <IconPicker
-              id={id('icon')}
-              value={c.icon ?? ''}
-              suggested={suggestIcon(c.name)}
-              error={shown.icon}
-              onChange={(icon) => {
-                autoIcon.current = null;
-                set({ icon });
-              }}
-            />
-          </div>
-          <div className="field-wide">
-            <ColorPicker value={c.color} onChange={(color) => set({ color })} error={shown.color} />
-          </div>
           <Field label="Level">
             <select id={id('level')} value={c.level ?? ''} onChange={(e) => set({ level: (e.target.value || undefined) as CourseLevel | undefined })}>
-              <option value="">—</option>
+              <option value="">Not set</option>
               {COURSE_LEVELS.map((l) => (
                 <option key={l} value={l}>
                   {LEVEL_LABELS[l]}
@@ -382,9 +365,9 @@ export default function ClassForm({
       </Card>
 
       <div className="form-bar">
-        {(saveError || errorCount > 0) && (
-          <div className="banner banner-error form-bar-msg" role="alert">
-            {saveError ?? (errorCount === 1 ? 'Fix the highlighted field to save.' : `Fix the ${errorCount} highlighted fields to save.`)}
+        {(saveError || error || errorCount > 0) && (
+          <div className="form-error" role="alert">
+            {(saveError ? `That didn’t save. ${saveError} Everything you typed is still here.` : error) ?? (errorCount === 1 ? 'Fix the highlighted field to save.' : `Fix the ${errorCount} highlighted fields to save.`)}
           </div>
         )}
         <div className="form-bar-buttons">

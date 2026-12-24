@@ -27,8 +27,10 @@ describe('PageError', () => {
       { initialEntries: ['/classes/c1'] },
     );
     render(<RouterProvider router={router} />);
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
-    expect(screen.getByText('Cannot read properties of undefined')).toBeInTheDocument();
+    expect(screen.getByText('This page broke')).toBeInTheDocument();
+    // the raw error is for the console, not the student
+    expect(screen.queryByText(/Cannot read properties/)).toBeNull();
+    expect(screen.getByText(/Your classes and homework are safe/)).toBeInTheDocument();
     await act(() => router.navigate('/'));
     expect(screen.getByText('TODAY PAGE')).toBeInTheDocument();
   });

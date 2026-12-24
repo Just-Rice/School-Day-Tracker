@@ -303,7 +303,7 @@ a {
 
 /* ------------------------------------------------------------------ one giant number a screen */
 .big {
-  margin: 0;
+  margin: 12px 0 0;
   font-weight: 600;
 }
 .big-n {

@@ -16,7 +16,7 @@ function Fields() {
 describe('row editors: focus moves to the new row', () => {
   it('after adding a link', () => {
     render(<Links />);
-    fireEvent.click(screen.getByRole('button', { name: /Add link/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Add a link/ }));
     expect(document.activeElement).toBe(screen.getByLabelText('Link 1 name'));
   });
 

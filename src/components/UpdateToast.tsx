@@ -1,6 +1,6 @@
 /// <reference types="vite-plugin-pwa/react" />
-// Service worker registration and its two messages: "Ready to work offline" after the first
-// install, and "A new version is available" when an update is waiting (registerType 'prompt' in
+// Service worker registration and its two messages: "opens without a signal" after the first
+// install, and "There’s a newer version" when an update is waiting (registerType 'prompt' in
 // vite.config.ts, so an update never reloads the page under a student mid-edit).
 import { useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
@@ -53,23 +53,23 @@ export default function UpdateToast() {
     <div className="update-toast-region" aria-live="polite">
       {needRefresh ? (
         <div className="update-toast">
-          <p className="update-toast-text">A new version is available.</p>
+          <p className="update-toast-text">There’s a newer version. Switching takes a second.</p>
           <div className="update-toast-actions">
             <Button variant="ghost" small onClick={() => setNeedRefresh(false)}>
               Later
             </Button>
             {/* activates the waiting service worker, which then reloads the page */}
-            <Button variant="primary" small onClick={() => void updateServiceWorker(true)}>
-              Reload
+            <Button variant="ghost" small onClick={() => void updateServiceWorker(true)}>
+              Switch now
             </Button>
           </div>
         </div>
       ) : offlineReady ? (
         <div className="update-toast">
-          <p className="update-toast-text">Ready to work offline.</p>
+          <p className="update-toast-text">This app now opens without a signal too.</p>
           <div className="update-toast-actions">
             <Button variant="ghost" small onClick={() => setOfflineReady(false)}>
-              OK
+              Close
             </Button>
           </div>
         </div>

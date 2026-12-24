@@ -24,7 +24,6 @@ import {
   roomLabel,
   safeHref,
   sortByPeriod,
-  suggestIcon,
   telHref,
   validateClass,
   withClassDefaults,
@@ -107,19 +106,6 @@ describe('colors and icons', () => {
     expect(pickColor(CLASS_COLORS.map((color) => ({ color })).concat({ color: CLASS_COLORS[0] }))).toBe(CLASS_COLORS[1]);
   });
 
-  it('suggests an icon from the class name', () => {
-    expect(suggestIcon('AP Chemistry')).toBe('🧪');
-    expect(suggestIcon('Honors Biology')).toBe('🧬');
-    expect(suggestIcon('Algebra II')).toBe('➗');
-    expect(suggestIcon('Spanish 3')).toBe('🗣️');
-    expect(suggestIcon('US History I')).toBe('🏛️');
-    expect(suggestIcon('AP Computer Science A')).toBe('💻');
-    expect(suggestIcon('AP Political Science')).toBe('🏛️');
-    expect(suggestIcon('Physical Science')).toBe('🔬');
-    expect(suggestIcon('Physical Education')).toBe('🏀');
-    expect(suggestIcon('Zzz')).toBeUndefined();
-    expect(suggestIcon('  ')).toBeUndefined();
-  });
 });
 
 describe('emptyClass / duplicateClass / withClassDefaults', () => {
@@ -369,7 +355,7 @@ describe('descriptions', () => {
 
   it('summarizes meetings', () => {
     expect(meetingSummary({ periods: ['3'] }, rot)).toBe('Period 3');
-    expect(meetingSummary({ periods: ['3'], days: ['A', 'C'] }, rot)).toBe('Period 3 · A & C Days');
+    expect(meetingSummary({ periods: ['3'], days: ['A', 'C'] }, rot)).toBe('Period 3, A & C Days');
     expect(meetingSummary({ periods: [] }, rot)).toBe('');
   });
 

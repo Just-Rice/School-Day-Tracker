@@ -42,8 +42,8 @@ describe('UpdateToast', () => {
   it('offers a reload when a new version is waiting', () => {
     sw.needRefresh = true;
     render(<UpdateToast />);
-    expect(screen.getByText('A new version is available.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(screen.getByText(/newer version/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Switch now' }));
     expect(sw.update).toHaveBeenCalledWith(true);
   });
 
@@ -51,7 +51,7 @@ describe('UpdateToast', () => {
     sw.needRefresh = true;
     render(<UpdateToast />);
     fireEvent.click(screen.getByRole('button', { name: 'Later' }));
-    expect(screen.queryByText('A new version is available.')).toBeNull();
+    expect(screen.queryByText(/newer version/)).toBeNull();
     expect(sw.update).not.toHaveBeenCalled();
   });
 
@@ -59,26 +59,26 @@ describe('UpdateToast', () => {
     vi.useFakeTimers();
     sw.offlineReady = true;
     render(<UpdateToast />);
-    expect(screen.getByText('Ready to work offline.')).toBeInTheDocument();
+    expect(screen.getByText(/opens without a signal/)).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(OFFLINE_READY_MS - 1));
-    expect(screen.getByText('Ready to work offline.')).toBeInTheDocument();
+    expect(screen.getByText(/opens without a signal/)).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(1));
-    expect(screen.queryByText('Ready to work offline.')).toBeNull();
+    expect(screen.queryByText(/opens without a signal/)).toBeNull();
   });
 
   it('lets the offline note be closed right away', () => {
     sw.offlineReady = true;
     render(<UpdateToast />);
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
-    expect(screen.queryByText('Ready to work offline.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText(/opens without a signal/)).toBeNull();
   });
 
   it('prefers the update prompt over the offline note', () => {
     sw.needRefresh = true;
     sw.offlineReady = true;
     render(<UpdateToast />);
-    expect(screen.getByText('A new version is available.')).toBeInTheDocument();
-    expect(screen.queryByText('Ready to work offline.')).toBeNull();
+    expect(screen.getByText(/newer version/)).toBeInTheDocument();
+    expect(screen.queryByText(/opens without a signal/)).toBeNull();
   });
 
   it('asks to be told when the service worker registers', () => {

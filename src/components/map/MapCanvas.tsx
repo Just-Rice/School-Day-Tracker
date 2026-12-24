@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MapRoom, SchoolMapData } from '../../types';
 import type { NavRoute } from '../../lib/nav';
+import { midSentence } from '../../lib/week';
 import { toMap, type MapOrientation } from '../../lib/directions';
 import { FloorLabels, FloorPlan } from './FloorPlan';
 import { clampView, fitView, fromMap, rectBox, roomAt, scaleBar, schoolBox, zoomAt, type Box, type Insets, type View } from './geometry';
 
 export interface Highlight {
   key: string;
-  color: string;
   name: string;
 }
 
@@ -48,15 +48,6 @@ const ZOOM_STEP = 1.6;
 const DOUBLE_MS = 250;
 
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** black or white, whichever reads better on a class color */
-function inkOn(hex: string): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return '#fff';
-  const n = parseInt(m[1], 16);
-  const lum = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
-  return lum > 150 ? '#111' : '#fff';
-}
 
 export default function MapCanvas(props: Props) {
   const { data, rooms, level, orientation: o, selected, route, highlights, focus, getInsets, onPickRoom, onLevel } = props;
@@ -321,6 +312,22 @@ export default function MapCanvas(props: Props) {
   const at = (u: number, v: number) => `translate(${u} ${v}) scale(${inv})`;
   const sb = scaleBar(k);
   const floorName = (lv: number) => props.floorNames[lv] ?? `Floor ${lv + 1}`;
+  // class names that would sit on top of each other wait until the map is zoomed in enough
+  const pills = useMemo(() => {
+    const out: { h: Highlight; box: Box; name: string; w: number }[] = [];
+    for (const { h, box } of hl) {
+      const name = h.name.length > 16 ? h.name.slice(0, 15) + '…' : h.name;
+      const w = name.length * 7 + 12;
+      const clear = out.every((p) => {
+        const dx = Math.abs(p.box.u0 + p.box.u1 - box.u0 - box.u1) / 2;
+        const dy = Math.abs(p.box.v0 + p.box.v1 - box.v0 - box.v1) / 2;
+        return dx * k > (p.w + w) / 2 + 2 || dy * k > 20;
+      });
+      if (clear) out.push({ h, box, name, w });
+    }
+    return out;
+  }, [hl, k]);
+  const stairsText = (s: { up: boolean; go: number }) => `${s.up ? 'Up' : 'Down'} to ${midSentence(floorName(s.go))}`;
 
   return (
     <div
@@ -352,7 +359,7 @@ export default function MapCanvas(props: Props) {
             <g aria-hidden>
               <FloorPlan data={data} rooms={rooms} level={level} orientation={o} hatchId={hatchId} />
               {hl.map(({ h, box }) => (
-                <rect key={h.key} className="mp-mine" x={box.u0} y={box.v0} width={box.u1 - box.u0} height={box.v1 - box.v0} style={{ fill: h.color, stroke: h.color }} />
+                <rect key={h.key} className="mp-mine" x={box.u0} y={box.v0} width={box.u1 - box.u0} height={box.v1 - box.v0} />
               ))}
               {selBox && <rect className="mp-selected" x={selBox.u0} y={selBox.v0} width={selBox.u1 - selBox.u0} height={selBox.v1 - selBox.v0} />}
               <FloorLabels rooms={rooms} level={level} orientation={o} k={k} hideKeys={hideKeys} />
@@ -393,13 +400,11 @@ export default function MapCanvas(props: Props) {
                     </g>
                   );
                 })}
-              {hl.map(({ h, box }) => {
-                const name = h.name.length > 16 ? h.name.slice(0, 15) + '…' : h.name;
-                const w = name.length * 6.4 + 12;
+              {pills.map(({ h, box, name, w }) => {
                 return (
                   <g key={'p' + h.key} transform={at((box.u0 + box.u1) / 2, (box.v0 + box.v1) / 2)} className="mp-mine-pill">
-                    <rect x={-w / 2} y="-9" width={w} height="18" rx="9" style={{ fill: h.color }} />
-                    <text y="4" style={{ fill: inkOn(h.color) }}>
+                    <rect x={-w / 2} y="-9" width={w} height="18" rx="3" />
+                    <text y="4">
                       {name}
                     </text>
                   </g>
@@ -426,9 +431,9 @@ export default function MapCanvas(props: Props) {
                       }
                     }}
                   >
-                    <rect x="-8" y="-30" width={floorName(s.go).length * 6.6 + 26} height="22" rx="11" />
+                    <rect x="-8" y="-30" width={stairsText(s).length * 6.6 + 20} height="22" rx="4" />
                     <text x="3" y="-15">
-                      {(s.up ? '↑ ' : '↓ ') + floorName(s.go)}
+                      {stairsText(s)}
                     </text>
                     <circle r="5" />
                   </g>
@@ -481,8 +486,8 @@ export default function MapCanvas(props: Props) {
           <button type="button" onClick={() => zoomBy(1 / ZOOM_STEP)} aria-label="Zoom out">
             −
           </button>
-          <button type="button" onClick={() => size && animateTo(fitView(bounds, size.w, size.h, insets()))} aria-label="Fit the whole school" title="Fit the whole school">
-            ⤢
+          <button type="button" onClick={() => size && animateTo(fitView(bounds, size.w, size.h, insets()))} aria-label="Fit the whole school">
+            Fit
           </button>
         </div>
       </div>
@@ -490,7 +495,7 @@ export default function MapCanvas(props: Props) {
         <div className="mp-overlay mp-scale" data-map-control aria-hidden>
           <div className="mp-scale-bar" style={{ width: sb.px }} />
           <span>
-            {sb.meters} m · {Math.round(sb.meters * 3.28084)} ft
+            {Math.round(sb.meters * 3.28084)} ft ({sb.meters} m)
           </span>
         </div>
       )}

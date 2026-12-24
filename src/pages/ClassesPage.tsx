@@ -1,23 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, EmptyState, Page } from '../components/ui';
+import { Big, EmptyState } from '../components/ui';
 import ClassCard from '../components/classes/ClassCard';
+import { NoSignal } from '../components/Signal';
 import { useData } from '../data/DataProvider';
 import { useSchedule } from '../hooks/useSchedule';
-import { describePeriods, matchesQuery, sortByPeriod, withClassDefaults } from '../lib/classes';
-import { SCHOOLS } from '../schools';
+import { matchesQuery, orderPeriods, sortByPeriod, withClassDefaults } from '../lib/classes';
+import type { ClassInfo, SchoolSchedule } from '../types';
 import './classes.css';
 
-const STORE_IDEAS = [
-  ['🕘', 'Period, days and room', 'with times from the bell schedule'],
-  ['👩‍🏫', 'Teacher', 'email, phone, website and extra-help hours'],
-  ['🔗', 'Links', 'Google Classroom, textbook, class folders'],
-  ['📝', 'Course details', 'materials, grading policy and your grade'],
-  ['🗂️', 'Anything else', 'locker #, seat, Classroom code…'],
-];
+type Row = { cls: ClassInfo } | { period: SchoolSchedule['periods'][number] };
 
 export default function ClassesPage() {
-  const { classes, assignments, profile } = useData();
+  const { classes, assignments } = useData();
   const { schedule } = useSchedule();
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
@@ -34,120 +29,98 @@ export default function ClassesPage() {
     return m;
   }, [assignments]);
 
-  // class periods nobody is in yet, to make setting up the schedule quick
-  const emptyPeriods = useMemo(() => {
-    if (!schedule || active.length === 0) return [];
-    return schedule.periods.filter((p) => (!p.kind || p.kind === 'class') && !active.some((c) => c.periods.includes(p.id)));
+  // the day in order: each class at its first period, and Add beside every period without one
+  const rows = useMemo<Row[]>(() => {
+    if (!schedule) return active.map((cls) => ({ cls }));
+    const known = new Set(schedule.periods.map((p) => p.id));
+    const firstOf = (c: ClassInfo) => orderPeriods(c.periods, schedule)[0];
+    return [
+      ...schedule.periods.flatMap<Row>((p) => {
+        const here = active.filter((c) => firstOf(c) === p.id);
+        if (here.length) return here.map((cls) => ({ cls }));
+        const empty = (p.kind ?? 'class') === 'class' && !active.some((c) => c.periods.includes(p.id));
+        return empty ? [{ period: p }] : [];
+      }),
+      ...active.filter((c) => !known.has(firstOf(c) ?? '')).map((cls) => ({ cls })),
+    ];
   }, [schedule, active]);
 
   const q = query.trim();
-  const shownActive = q ? active.filter((c) => matchesQuery(c, q, schedule)) : active;
+  const shown = q ? active.filter((c) => matchesQuery(c, q, schedule)).map((cls): Row => ({ cls })) : rows;
   const shownArchived = showArchived ? (q ? archived.filter((c) => matchesQuery(c, q, schedule)) : archived) : [];
-  const school = SCHOOLS[profile.schoolId];
-  const total = active.length;
-
-  const addButton = (
-    <Link to="/classes/new" className="btn btn-primary">
-      + Add class
-    </Link>
-  );
-
-  if (classes.length === 0) {
-    return (
-      <Page title="Classes" actions={addButton}>
-        <Card>
-          <EmptyState icon="📚" title="Add your classes" action={addButton}>
-            Keep every detail of each class in one place. Your Today and Week pages use them to show where you need to be and when{school.hasMap ? ', and the map can walk you to each room' : ''}.
-          </EmptyState>
-          <ul className="store-ideas">
-            {STORE_IDEAS.map(([icon, title, text]) => (
-              <li key={title}>
-                <span className="store-icon" aria-hidden>
-                  {icon}
-                </span>
-                <span>
-                  <strong>{title}</strong>
-                  <span className="muted"> · {text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </Page>
-    );
-  }
+  const total = schedule?.periods.filter((p) => (p.kind ?? 'class') === 'class').length ?? 0;
+  const empty = rows.filter((r) => 'period' in r).length;
 
   return (
-    <Page title="Classes" subtitle={`${total} class${total === 1 ? '' : 'es'}${archived.length ? ` · ${archived.length} archived` : ''}`} actions={addButton}>
-      <div className="classes-toolbar">
-        <input type="search" className="classes-search" placeholder="Search classes, teachers, rooms…" aria-label="Search classes" value={query} onChange={(e) => setQuery(e.target.value)} />
-        {archived.length > 0 && (
-          <label className="check nowrap">
-            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
-            Show archived
-          </label>
-        )}
-      </div>
-
-      {shownActive.length > 0 && (
-        <ul className="class-grid" aria-label="Classes">
-          {shownActive.map((c) => (
-            <li key={c.id}>
-              <ClassCard cls={c} schedule={schedule} openCount={openCounts.get(c.id) ?? 0} />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {q && shownActive.length === 0 && shownArchived.length === 0 && (
-        <Card>
-          <EmptyState icon="🔎" title={`No classes match “${q}”`}>
-            Search looks at names, teachers, rooms, periods and your extra details.
-            {!showArchived && archived.length > 0 ? ' Archived classes are hidden.' : ''}
-          </EmptyState>
-        </Card>
-      )}
-
-      {!q && active.length === 0 && (
-        <Card>
-          <EmptyState icon="🗄️" title="All your classes are archived" action={addButton}>
-            Archived classes are hidden from your schedule. Turn on “Show archived” to see them.
-          </EmptyState>
-        </Card>
-      )}
-
-      {shownArchived.length > 0 && (
-        <section className="stack" aria-labelledby="archived-head">
-          <h2 id="archived-head" className="classes-section-head">
-            Archived
-          </h2>
-          <ul className="class-grid" aria-label="Archived classes">
-            {shownArchived.map((c) => (
-              <li key={c.id}>
-                <ClassCard cls={c} schedule={schedule} openCount={openCounts.get(c.id) ?? 0} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {!q && emptyPeriods.length > 0 && (
-        <p className="muted small empty-periods">
-          Nothing in {describePeriods(
-            emptyPeriods.map((p) => p.id),
-            schedule,
-          )}{' '}
-          yet:{' '}
-          {emptyPeriods.map((p, i) => (
-            <span key={p.id}>
-              {i > 0 && ' '}
-              <Link to={`/classes/new?period=${encodeURIComponent(p.id)}`} className="chip">
-                + {p.name}
-              </Link>
+    <div className="page page-wide">
+      <div className="split">
+        <div>
+          <header className="top">
+            <span>Your classes</span>
+            <span className="links">
+              <NoSignal />
+              <Link to="/classes/new">Add a class</Link>
             </span>
-          ))}
-        </p>
-      )}
-    </Page>
+          </header>
+          {total === 0 ? (
+            <Big n={active.length}>{active.length === 1 ? 'class' : 'classes'}</Big>
+          ) : active.length === 0 ? (
+            <Big n="0">of {total} classes. The bells are in.</Big>
+          ) : (
+            <Big n={total - empty}>
+              of {total} periods have a class{empty === 0 ? '. That’s all of them.' : ''}
+            </Big>
+          )}
+        </div>
+        <div className="cls-lists">
+          {classes.length > 4 && (
+            <input type="search" placeholder="Search classes, teachers, rooms" aria-label="Search classes" value={query} onChange={(e) => setQuery(e.target.value)} />
+          )}
+          {shown.length > 0 && (
+            <ul className="cls-rows" aria-label="Classes">
+              {shown.map((r) =>
+                'cls' in r ? (
+                  <li key={r.cls.id}>
+                    <ClassCard cls={r.cls} schedule={schedule} openCount={openCounts.get(r.cls.id) ?? 0} />
+                  </li>
+                ) : (
+                  <li key={`p-${r.period.id}`}>
+                    <Link to={`/classes/new?period=${encodeURIComponent(r.period.id)}`} className="cls-row cls-row-add" aria-label={`Add a class in ${r.period.name}`}>
+                      <span className="cls-row-main">{r.period.name}</span>
+                      <span className="cls-add">Add</span>
+                    </Link>
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
+          {q && shown.length === 0 && shownArchived.length === 0 && (
+            <EmptyState title={`No class matches “${q}”`}>
+              Search looks at names, teachers, rooms, periods and your extra details.
+              {!showArchived && archived.length > 0 ? ' Archived classes are hidden.' : ''}
+            </EmptyState>
+          )}
+          {shownArchived.length > 0 && (
+            <section>
+              <h2 className="cls-section">Archived</h2>
+              <ul className="cls-rows" aria-label="Archived classes">
+                {shownArchived.map((c) => (
+                  <li key={c.id}>
+                    <ClassCard cls={c} schedule={schedule} openCount={openCounts.get(c.id) ?? 0} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {archived.length > 0 && (
+            <p>
+              <button type="button" className="link" aria-expanded={showArchived} onClick={() => setShowArchived((v) => !v)}>
+                {showArchived ? 'Hide archived classes' : `Show ${archived.length} archived`}
+              </button>
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

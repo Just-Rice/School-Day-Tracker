@@ -3,9 +3,9 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import type { ClassInfo } from '../types';
 import { Card, EmptyState, Page, Spinner, canGoBack } from '../components/ui';
 import ClassForm from '../components/classes/ClassForm';
-import DeleteClassDialog from '../components/classes/DeleteClassDialog';
+import { useDeleteClass } from '../components/classes/useDeleteClass';
 import { useData } from '../data/DataProvider';
-import { emptyClass, pickColor, suggestIcon, withClassDefaults } from '../lib/classes';
+import { emptyClass, pickColor, withClassDefaults } from '../lib/classes';
 import './classes.css';
 
 /** state passed by links that should come back to the class page with history.back() */
@@ -20,7 +20,6 @@ function newClass(params: URLSearchParams, classes: ClassInfo[]): ClassInfo {
   const day = params.get('day');
   return emptyClass({
     name,
-    icon: suggestIcon(name),
     color: pickColor(classes),
     periods: period ? [period] : [],
     days: day ? [day] : undefined,
@@ -48,7 +47,6 @@ export default function ClassEditPage() {
       <Page title="Class not found">
         <Card>
           <EmptyState
-            icon="🔍"
             title="This class doesn’t exist"
             action={
               <Link to="/classes" className="btn btn-primary">
@@ -70,9 +68,15 @@ function Editor({ existing, leaving, onLeaving }: { existing?: ClassInfo; leavin
   const navigate = useNavigate();
   const location = useLocation();
   const [initial] = useState(() => (existing ? withClassDefaults(existing) : newClass(params, classes)));
-  const [deleting, setDeleting] = useState(false);
   const isNew = !existing;
   const backToDetail = !!existing && (location.state as ClassNavState | null)?.fromDetail === existing.id;
+
+  const remove = useDeleteClass(existing, {
+    onDeleting: () => onLeaving(true),
+    onDeleted: () => navigate('/classes', { replace: true }),
+    // the class and its edits stay
+    onStopped: () => onLeaving(false),
+  });
 
   const leave = (savedId?: string) => {
     if (backToDetail) navigate(-1);
@@ -91,22 +95,11 @@ function Editor({ existing, leaving, onLeaving }: { existing?: ClassInfo; leavin
         isNew={isNew}
         onSaved={(savedId) => leave(savedId)}
         onCancel={() => leave()}
-        onDelete={existing ? () => setDeleting(true) : undefined}
+        onDelete={existing ? remove.start : undefined}
         leaving={leaving}
+        error={remove.error ? `The class wasn’t deleted. ${remove.error}` : null}
       />
-      {existing && (
-        <DeleteClassDialog
-          cls={existing}
-          open={deleting}
-          onClose={() => {
-            setDeleting(false);
-            // only reachable when the delete failed or never started: the class and its edits stay
-            onLeaving(false);
-          }}
-          onDeleting={() => onLeaving(true)}
-          onDeleted={() => navigate('/classes', { replace: true })}
-        />
-      )}
+      {remove.dialog}
     </Page>
   );
 }

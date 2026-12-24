@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   deleteClass: vi.fn(async (..._a: unknown[]) => {}),
 }));
 
-vi.mock('../data/DataProvider', () => ({ useData: () => ({ profile: h.profile, classes: h.classes, assignments: h.assignments, loading: false, saveClass: async () => {}, deleteClass: h.deleteClass }) }));
+vi.mock('../data/DataProvider', () => ({ useData: () => ({ profile: h.profile, classes: h.classes, assignments: h.assignments, loading: false, saveClass: async () => {}, saveAssignment: async () => {}, deleteAssignment: async () => {}, deleteClass: h.deleteClass }) }));
 vi.mock('../schools', async (load) => {
   const file = (id: string, name: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../public/schools/${id}/${name}`), 'utf8'));
   return { ...(await load<typeof import('../schools')>()), loadSchoolMap: async (id: string) => file(id, 'map.json'), loadSchoolSchedule: async (id: string) => file(id, 'schedule.json') };
@@ -82,7 +82,7 @@ describe('ClassDetailPage: the room on the map', () => {
     h.profile = { ...hsnProfile, schoolId: 'cms' };
     renderClass({ ...cls({ label: '108', mapKey: '108', mapSchool: 'cms' }), teacher: { name: 'Ms. Lee', office: '214' } });
     expect(await screen.findByText(/1st floor/)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Directions/ }).map((l) => l.getAttribute('href'))).toContain('/map?from=entrance&to=214');
+    expect(screen.getAllByRole('link', { name: /directions/i }).map((l) => l.getAttribute('href'))).toContain('/map?from=entrance&to=214');
   });
 
   it('shows it again at the school it was picked at', async () => {
@@ -108,12 +108,15 @@ describe('ClassDetailPage: deleting', () => {
 
   it('follows the class again after a delete that failed', async () => {
     h.deleteClass.mockRejectedValueOnce(new Error('Could not reach the server.'));
+    // it has homework, so deleting asks what happens to it
+    h.assignments = [{ id: 'a1', classId: 'c1', title: 'Warm-up', type: 'homework', dueDate: '2026-10-12', priority: 'medium', status: 'todo', links: [], subtasks: [], createdAt: 1, updatedAt: 1 }];
     const { rerender } = renderClass(cls({ label: '214', mapKey: '214', mapSchool: 'hsn' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     const dialog = () => within(document.querySelector<HTMLElement>('dialog[open]')!);
     await act(async () => fireEvent.click(dialog().getByRole('button', { name: 'Delete class' })));
     expect(dialog().getByRole('alert')).toHaveTextContent('Could not reach the server.');
     fireEvent.click(dialog().getByRole('button', { name: 'Cancel' }));
+    h.assignments = [];
     // the class stays; deleted later on another device, the page says so instead of showing the old copy
     h.classes = [];
     rerender(page());
@@ -133,7 +136,7 @@ describe('ClassDetailPage: homework', () => {
     h.assignments = [{ id: 'a1', classId: 'c1', title: 'Warm-up', type: 'homework', dueDate: '2026-10-12', dueTime: '08:00', priority: 'medium', status: 'todo', links: [], subtasks: [], createdAt: 1, updatedAt: 1 }];
     renderClass(cls({ label: '214', mapKey: '214' }));
     const row = (await screen.findByText('Warm-up')).closest('li')!;
-    expect(row.textContent).toMatch(/Overdue/i);
+    expect(row.textContent).toMatch(/Was due today/);
   });
 });
 

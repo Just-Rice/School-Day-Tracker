@@ -1,5 +1,8 @@
-/* PWA update / offline-ready toast (UpdateToast.tsx). Bottom right on wide screens; on phones it
-   sits just above the bottom tab bar. */
+/* PWA update / offline-ready message (UpdateToast.tsx). Bottom right on wide screens; on phones it
+   takes the receipt bar's place above the tabs, and gives way while there's a receipt. */
+body:has(.receipt) .update-toast-region {
+  visibility: hidden;
+}
 .update-toast-region {
   position: fixed;
   right: 24px;
@@ -19,20 +22,24 @@
   /* one line when it fits; wraps the buttons under the text when it doesn't */
   width: max-content;
   max-width: 420px;
-  padding: 10px 10px 10px 16px;
+  padding: 8px 6px 8px 16px;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18), var(--shadow);
+  background: var(--bar);
+  color: var(--bar-text);
   animation: update-toast-in 0.2s ease-out;
 }
 .update-toast-text {
   margin: 0;
   flex: 1 1 auto;
-  font-weight: 600;
-  font-size: 0.92rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.update-toast .btn {
+  min-height: 44px;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .update-toast-actions {
   display: flex;
@@ -52,9 +59,9 @@
 }
 @media (max-width: 760px) {
   .update-toast-region {
-    left: 16px;
-    right: 16px;
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(var(--nav) + 8px + env(safe-area-inset-bottom));
     max-width: none;
     justify-content: center;
   }

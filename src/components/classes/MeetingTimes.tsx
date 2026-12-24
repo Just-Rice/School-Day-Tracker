@@ -20,10 +20,10 @@ function groupsFor(schedule: SchoolSchedule, cls: Pick<ClassInfo, 'periods' | 'd
   return { groups: groupMeetingTimes(times, schedule.cycle.days.length), missing: daysWithoutMeetings(s, cls, times) };
 }
 
-/** 'A Day 7:40–8:40 AM · B & C Days 8:45–9:45 AM', for the edit form */
+/** 'A Day 7:40–8:40 AM, B & C Days 8:45–9:45 AM', for the edit form */
 export function meetingLine(schedule: SchoolSchedule, cls: Pick<ClassInfo, 'periods' | 'days'>, clock: Clock): string {
   const { groups } = groupsFor(schedule, cls);
-  return groups.map((g) => `${groupLabel(g, schedule)} ${g.slots.map((s) => formatTimeRange(s.start, s.end, clock)).join(' & ')}`).join(' · ');
+  return groups.map((g) => `${groupLabel(g, schedule)} ${g.slots.map((s) => formatTimeRange(s.start, s.end, clock)).join(' and ')}`).join(', ');
 }
 
 function Groups({ schedule, cls, clock, bell }: { schedule: SchoolSchedule; cls: Pick<ClassInfo, 'periods' | 'days'>; clock: Clock; bell?: Bell }) {
@@ -37,7 +37,7 @@ function Groups({ schedule, cls, clock, bell }: { schedule: SchoolSchedule; cls:
           {g.slots.map((s, i) => (
             <dd key={i}>
               <span className="when-time">{formatTimeRange(s.start, s.end, clock)}</span>
-              <span className="muted"> · {slotName(schedule, s)}</span>
+              {cls.periods.length > 1 && <span className="muted">, {slotName(schedule, s)}</span>}
             </dd>
           ))}
         </div>

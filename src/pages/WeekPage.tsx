@@ -49,7 +49,7 @@ function WeekDay({ day, today, schedule, classes, clock, from, usualEnd }: DayPr
           const label = slotName(schedule, m.slot);
           const time = bellTime(m.slot.start, clock);
           return (
-            <li key={`${m.slot.period}-${m.slot.start}-${i}`} className="wk-slot" style={style}>
+            <li key={`${m.slot.period}-${m.slot.start}-${i}`} className={'wk-slot' + (toMinutes(m.slot.end) - a < 52 ? ' is-short' : '')} style={style}>
               {m.cls ? (
                 <Link className="wk-block" to={`/classes/${m.cls.id}`} aria-label={`${time}, ${m.cls.name}${m.room?.label ? `, ${m.room.label}` : ''}`}>
                   <strong className="wk-short">{shortClassName(m.cls.name)}</strong>

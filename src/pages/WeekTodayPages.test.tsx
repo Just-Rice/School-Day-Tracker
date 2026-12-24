@@ -1,4 +1,4 @@
-// Week shows weekend make-up days; Today's next-school-day card doesn't repeat a far-off date.
+// Week shows weekend make-up days; Today counts the days when school is far off.
 import fs from 'node:fs';
 import path from 'node:path';
 import { render, screen } from '@testing-library/react';
@@ -19,7 +19,6 @@ vi.mock('../hooks/useSchedule', async (load) => ({
   useNow: () => h.now,
   useSchedule: () => ({ schedule: hsn, loading: false, error: null, getDay: (d: ISODate) => resolveDay(hsn, d, h.overrides as Record<ISODate, DayOverride>) }),
 }));
-vi.mock('../components/HomeworkDueCard', () => ({ default: () => null }));
 
 import WeekPage from './WeekPage';
 import TodayPage from './TodayPage';
@@ -53,16 +52,26 @@ describe('Week page', () => {
 });
 
 describe('Today page', () => {
-  it("doesn't repeat the date of a next school day a week or more away", () => {
-    h.now = new Date(2026, 11, 23, 15, 0); // Wed Dec 23, 2026, after the early dismissal; back Mon Jan 4
+  const at = (now: Date) => {
+    h.now = now;
     render(
       <MemoryRouter>
         <TodayPage />
       </MemoryRouter>,
     );
-    const titles = screen.getAllByRole('heading').map((x) => x.textContent ?? '');
-    const jan4 = titles.filter((t) => /Jan 4/.test(t));
-    expect(jan4.length).toBeGreaterThan(0);
-    for (const t of jan4) expect(t.match(/Jan 4/g)).toHaveLength(1);
+    return screen.getByRole('heading', { level: 1 }).textContent;
+  };
+
+  it('opens with how long is left in class', () => {
+    expect(at(new Date(2026, 9, 14, 8, 0))).toMatch(/^\d+ minutes left in /);
+  });
+
+  it("says school's out and when the next day starts, without repeating a far-off date", () => {
+    expect(at(new Date(2026, 11, 23, 15, 0))).toMatch(/^7:40 School’s out\. (Monday, )?January 4(, 2027)? starts with /); // back Mon Jan 4
+    expect(screen.getAllByText(/January 4/)).toHaveLength(2);
+  });
+
+  it('counts the days on a break', () => {
+    expect(at(new Date(2026, 11, 26, 10, 0))).toBe('9 days until school. Winter recess.');
   });
 });
