@@ -68,9 +68,12 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 16px;
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
+}
+/* rem, so the text size set in the browser counts */
+body {
+  font-size: 1rem;
 }
 #root {
   min-height: 100vh;
@@ -283,7 +286,7 @@ a {
   .nav-link {
     justify-content: center;
     min-height: var(--nav);
-    font-size: 0.95rem;
+    font-size: min(0.95rem, 4.4vw);
   }
   .nav-foot {
     display: none;
@@ -658,7 +661,7 @@ button.chip-active:hover {
   align-items: flex-start;
   gap: 8px;
 }
-.empty h3 {
+.empty h2 {
   font-size: 1.5rem;
 }
 .empty p {

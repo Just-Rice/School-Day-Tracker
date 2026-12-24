@@ -10,6 +10,7 @@ import { settleSoon } from '../lib/settle';
 import { useData } from '../data/DataProvider';
 import { useNow, useSchedule } from '../hooks/useSchedule';
 import { isOverdue } from '../lib/homework';
+import { cycleText } from '../lib/bells';
 import { midSentence } from '../lib/week';
 import { bellTime, dayWord, formatDate, formatTime, minutesNow, relativeDay, toMinutes, todayISO } from '../lib/dates';
 import { roomMapElsewhere, roomMapKey, useSchoolMap, type SchoolMapState } from '../lib/mapData';
@@ -183,7 +184,7 @@ function ClassDetail({ cls, onLeaving }: { cls: ClassInfo; onLeaving: (leaving: 
   let big: ReactNode = null;
   if (next) {
     const where = next.room.label ? `, in ${next.room.label}` : '';
-    const cycle = next.day.cycleDay && schedule?.cycle.mode !== 'weekday' ? `, ${next.day.cycleDay.name}` : '';
+    const cycle = next.day.cycleDay && schedule?.cycle.mode !== 'weekday' ? `, ${cycleText(next.day, schedule ?? null)}` : '';
     const left = Math.max(1, Math.ceil(toMinutes(next.slot.end) - minutesNow(now)));
     big = next.now ? (
       <Big as="h2" size={112} n={left}>

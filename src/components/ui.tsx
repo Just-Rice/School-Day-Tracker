@@ -59,7 +59,7 @@ export function Big({ n, children, size, as: Tag = 'h1' }: { n: ReactNode; child
 export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty">
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {children && <p className="muted">{children}</p>}
       {action}
     </div>

@@ -56,6 +56,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* a phone on its side: it would cover the list */
+@media (max-height: 480px) {
+  .hw-quick.hw-quick {
+    position: static;
+  }
+}
 @media (max-width: 760px) {
   .hw-quick {
     bottom: calc(var(--nav) + 12px + env(safe-area-inset-bottom));
