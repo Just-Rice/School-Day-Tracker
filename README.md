@@ -8,11 +8,13 @@ School Day Tracker keeps a student's whole school day in one place on their phon
 
 ## Features
 
-- **Today**: what's happening now and what's next, with a live countdown to the bell, today's letter day, and homework due soon.
+- **Today**: one giant number, the minutes left in class, over the day as a line that fills as time passes. Between bells the whole screen becomes the next room, the walk to it and when the bell rings.
+- **The bells changed**: tap the day type on Today and pick Regular, Delay, Early out or No school. The day re-lists at once, and Undo puts it back.
 - **Week and rotation**: the whole week at a glance, the A/B/C/D (HSN) or A/B (CMS) rotation grid, the bell schedules (regular, 90-minute delayed opening, early dismissal, HSN's Z day) and the school calendar. Snow day or "today is actually a C day"? Override any single date.
-- **Classes with every detail**: period(s), the days it meets, room (picked from the school map), a different room for lab days, teacher with email/phone/website/office hours, course code, section, level, term, credits, color and icon, links, materials, grading policy, your grade, notes, and **custom fields** for anything else.
-- **Homework tracker**: homework, tests, quizzes, projects, essays, readings and labs with due date and time, priority, status, subtasks, links and time estimates. Due dates can default to the next time the class meets.
+- **Classes with every detail**: period(s), the days it meets, room (picked from the school map), a different room for lab days, teacher with email/phone/website/office hours, course code, section, level, term, credits, links, materials, grading policy, your grade, notes, and **custom fields** for anything else.
+- **Homework tracker**: homework, tests, quizzes, projects, essays, readings and labs with due date and time, priority, status, subtasks, links and time estimates. Type "Math worksheet, Wednesday, 20 min" and it fills in the class, date and time. Due dates can default to the next time the class meets.
 - **Indoor maps of HSN and CMS** on both floors: search any room, see your classes on the map, and get turn-by-turn walking directions ("Turn left into the 700s Hallway", "Take the Blue stairs up to the 2nd floor") from the front entrance, any other entrance, or between two rooms.
+- **Undo**: checking off or deleting homework, deleting a class and changing the bells can all be taken back.
 - **Sign in and sync**: sign in with Google or email and your schedule and homework follow you to every device (Firebase Auth + Firestore). Works offline and syncs when you're back online.
 - **Local-only mode**: no account needed. Everything stays in your browser, and you can export/import a backup file. If you sign in later, the app offers to bring your local data along.
 - **Installable and offline-capable** (PWA): add it to your home screen and it opens like an app, even with no signal in the building.
@@ -77,8 +79,8 @@ src/
   App.tsx             providers + the route list (HashRouter)
   types.ts            the data model (profile, classes, assignments, schedules, maps)
   firebase.ts         Firebase init from VITE_FIREBASE_* (nothing runs without them)
-  pages/              one component per screen: Today, Week, Schedule, Classes, Homework, Map, Settings, Login, Welcome
-  components/         shared UI (ui.tsx, Layout.tsx) and per-feature parts: account/, classes/, homework/, map/, schedule/
+  pages/              one component per screen: Today, Bells, Signal, Week, Schedule, Classes, Homework, Map, Settings, Login, Welcome
+  components/         shared UI (ui.tsx, Layout.tsx, Receipt.tsx) and per-feature parts: account/, classes/, homework/, map/, schedule/
   hooks/              useSchedule (the user's schedule with overrides), useNow
   lib/                pure logic with unit tests: schedule engine, dates, homework, classes, backups,
                       nav (route finding), directions (turn-by-turn text), mapData (room keys and search)
