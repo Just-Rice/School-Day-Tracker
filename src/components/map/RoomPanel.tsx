@@ -2,7 +2,7 @@
 import { useId, useState } from 'react';
 import type { MapRoom } from '../../types';
 import type { DirectionStep, Directions } from '../../lib/directions';
-import { Button, Dot, Spinner } from '../ui';
+import { Button, Spinner } from '../ui';
 import DirectionsList from './DirectionsList';
 import RoomSearch from './RoomSearch';
 import { roomTypeName } from './geometry';
@@ -16,7 +16,7 @@ interface Props {
   room: MapRoom;
   floorNames: string[];
   /** the user's classes that meet here */
-  myClasses: { name: string; color: string }[];
+  myClasses: string[];
   entranceOptions: FromOption[];
   classOptions: FromOption[];
   /** ?from= while a route is shown */
@@ -60,22 +60,16 @@ export default function RoomPanel(p: Props) {
       <div className="mp-room-head">
         <div className="mp-room-title">
           <h2>{room.title}</h2>
-          <p className="muted small">
-            {roomTypeName(room.type)} · {p.floorNames[room.level] ?? `Floor ${room.level + 1}`}
+          <p className="muted">
+            {roomTypeName(room.type)}, {p.floorNames[room.level] ?? `Floor ${room.level + 1}`}
           </p>
         </div>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={p.onClose} aria-label={`Close ${room.title}`}>
-          ✕
+        <button type="button" className="link" onClick={p.onClose} aria-label={`Close ${room.title}`}>
+          Close
         </button>
       </div>
       {p.myClasses.length > 0 && (
-        <ul className="mp-room-classes">
-          {p.myClasses.map((c) => (
-            <li key={c.name}>
-              <Dot color={c.color} /> {c.name}
-            </li>
-          ))}
-        </ul>
+        <p className="mp-room-classes">Your room for {p.myClasses.join(' and ')}</p>
       )}
 
       <div className="mp-from">
@@ -91,7 +85,7 @@ export default function RoomPanel(p: Props) {
             ))}
           </optgroup>
           {p.classOptions.length > 0 && (
-            <optgroup label="My classes">
+            <optgroup label="Your classes">
               {p.classOptions.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -100,11 +94,11 @@ export default function RoomPanel(p: Props) {
             </optgroup>
           )}
           {custom && <option value={custom.key}>{custom.title}</option>}
-          <option value={OTHER}>Another room…</option>
+          <option value={OTHER}>Another room</option>
         </select>
         {p.onSwap && (
-          <Button small variant="ghost" onClick={p.onSwap} aria-label="Swap start and destination" title="Swap start and destination">
-            ⇅
+          <Button small variant="ghost" onClick={p.onSwap} aria-label="Swap start and destination">
+            Swap
           </Button>
         )}
       </div>
@@ -114,7 +108,7 @@ export default function RoomPanel(p: Props) {
           floorNames={p.floorNames}
           classNames={p.classNames}
           label="Start from room"
-          placeholder="Start from room…"
+          placeholder="Start from room"
           autoFocus
           onFocusChange={(f) => f && p.onSearchFocus?.()}
           onPick={(r) => {
@@ -126,7 +120,7 @@ export default function RoomPanel(p: Props) {
       )}
 
       {!p.from && (
-        <Button variant="primary" className="mp-go" onClick={() => p.onFrom(value === OTHER ? 'entrance' : value)}>
+        <Button variant="primary" className="btn-big" onClick={() => p.onFrom(value === OTHER ? 'entrance' : value)}>
           Directions to here
         </Button>
       )}
@@ -134,7 +128,7 @@ export default function RoomPanel(p: Props) {
       {p.from && (
         <div className="mp-route-out" aria-live="polite">
           {p.routing && <Spinner label="Finding the way…" />}
-          {!p.routing && p.routeError && <div className="banner banner-warn">{p.routeError}</div>}
+          {!p.routing && p.routeError && <div className="banner">{p.routeError}</div>}
           {!p.routing && p.directions && <DirectionsList directions={p.directions} floorNames={p.floorNames} onStep={p.onStep} />}
           <div className="mp-room-actions">
             <Button small onClick={p.onClear}>

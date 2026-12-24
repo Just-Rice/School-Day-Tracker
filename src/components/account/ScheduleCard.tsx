@@ -4,7 +4,7 @@ import { activeCustomSchedule, useSchedule } from '../../hooks/useSchedule';
 import { todayISO } from '../../lib/dates';
 import { overridesFor } from '../../lib/schedule';
 import { SCHOOLS } from '../../schools';
-import { Card, Chip } from '../ui';
+import { Card } from '../ui';
 
 export default function ScheduleCard() {
   const { profile } = useData();
@@ -33,16 +33,15 @@ export default function ScheduleCard() {
             </>
           )}
         </p>
-        <div className="row">
-          {custom && <Chip color="var(--warn)">Custom schedule</Chip>}
-          <Chip>
-            {dates.length} {dates.length === 1 ? 'day change' : 'day changes'}
-            {dates.length > 0 && ` · ${upcoming} upcoming`}
-          </Chip>
-        </div>
+        {dates.length > 0 && (
+          <p className="muted">
+            You’ve changed {dates.length} {dates.length === 1 ? 'day' : 'days'}
+            {upcoming > 0 && `, ${upcoming} still to come`}.
+          </p>
+        )}
         <div className="row">
           <Link to="/schedule" className="btn">
-            Bell schedule &amp; day overrides
+            Bell schedule and day changes
           </Link>
         </div>
       </div>

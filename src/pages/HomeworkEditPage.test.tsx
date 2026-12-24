@@ -175,7 +175,6 @@ describe('HomeworkEditPage: unsaved changes', () => {
     await act(() => router.navigate('/homework/hw1'));
     type('Notes', 'changed again');
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete' })));
-    await act(async () => fireEvent.click(inDialog('Delete')));
     expect(fake.api.deleteAssignment).toHaveBeenCalledWith('hw1');
     expect(openDialog()).toBeNull();
     expect(router.state.location.pathname).toBe('/homework');

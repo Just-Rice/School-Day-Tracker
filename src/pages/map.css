@@ -1,104 +1,54 @@
 /* ------------------------------------------------------------------------------------------
-   School map. Room colors by type, in a light and a dark palette.
+   School map: one neutral palette, so the only color on it is the way there. This file loads
+   before styles.css, so rules that override a base rule there use a more specific selector.
    ------------------------------------------------------------------------------------------ */
 :root {
-  --map-bg: #e6ebe0;
-  --map-ground: #f8f7f3;
-  --map-ground-below: #dedbd3;
-  --map-court: #cde2bc;
-  --map-wall: #4f4840;
-  --map-edge: rgba(79, 72, 64, 0.28);
-  --map-label: #3a332b;
-  --map-hatch: #7f8db0;
-  --map-route: #e3326a;
-  --map-route-casing: #ffffff;
-  --map-start: #1f9d55;
-  --mt-class: #f3e5c7;
-  --mt-lab: #d2e7ea;
-  --mt-art: #f4d9cc;
-  --mt-music: #e1dcf3;
-  --mt-lecture: #efd3d7;
-  --mt-office: #e8e0d2;
-  --mt-media: #cbdff3;
-  --mt-theatre: #e6cbd8;
-  --mt-dining: #f6e2ac;
-  --mt-kitchen: #edd5c7;
-  --mt-lav: #d6e9ef;
-  --mt-locker: #d2e6d8;
-  --mt-pool: #b1dbef;
-  --mt-gym: #f0d4aa;
-  --mt-weights: #dcdcdc;
-  --mt-storage: #e5e2dc;
-  --mt-stair: #ccd5ec;
+  --map-bg: #eef1f7;
+  --map-ground: #dfe4ee;
+  --map-ground-below: #e7ebf3;
+  --map-court: #eef1f7;
+  --map-wall: #5b6473;
+  --map-edge: rgba(14, 20, 32, 0.14);
+  --map-label: #0e1420;
+  --map-hatch: #8a93a3;
+  --map-room: #ffffff;
+  --map-place: #f5f7fb;
+  --map-quiet: #e9edf5;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --map-bg: #101419;
-    --map-ground: #272c34;
-    --map-ground-below: #1f242c;
-    --map-court: #22331f;
-    --map-wall: #8c95a4;
-    --map-edge: rgba(140, 149, 164, 0.25);
-    --map-label: #e6e8ec;
-    --map-hatch: #7d8cb8;
-    --map-route: #ff5d8f;
-    --map-route-casing: #101419;
-    --map-start: #3fcf7c;
-    --mt-class: #3f3828;
-    --mt-lab: #213c40;
-    --mt-art: #47322b;
-    --mt-music: #332e4b;
-    --mt-lecture: #462f35;
-    --mt-office: #3a352d;
-    --mt-media: #233b54;
-    --mt-theatre: #452b3b;
-    --mt-dining: #4b4020;
-    --mt-kitchen: #46352b;
-    --mt-lav: #223940;
-    --mt-locker: #243a2c;
-    --mt-pool: #1d4458;
-    --mt-gym: #4b3921;
-    --mt-weights: #35373b;
-    --mt-storage: #2f2d2a;
-    --mt-stair: #2c3652;
+    --map-bg: #11151d;
+    --map-ground: #1f2632;
+    --map-ground-below: #181e28;
+    --map-court: #11151d;
+    --map-wall: #8b95a6;
+    --map-edge: rgba(242, 244, 248, 0.14);
+    --map-label: #f2f4f8;
+    --map-hatch: #6d7789;
+    --map-room: #2d3543;
+    --map-place: #343d4d;
+    --map-quiet: #262d3a;
   }
 }
 :root[data-theme='dark'] {
-  --map-bg: #101419;
-  --map-ground: #272c34;
-  --map-ground-below: #1f242c;
-  --map-court: #22331f;
-  --map-wall: #8c95a4;
-  --map-edge: rgba(140, 149, 164, 0.25);
-  --map-label: #e6e8ec;
-  --map-hatch: #7d8cb8;
-  --map-route: #ff5d8f;
-  --map-route-casing: #101419;
-  --map-start: #3fcf7c;
-  --mt-class: #3f3828;
-  --mt-lab: #213c40;
-  --mt-art: #47322b;
-  --mt-music: #332e4b;
-  --mt-lecture: #462f35;
-  --mt-office: #3a352d;
-  --mt-media: #233b54;
-  --mt-theatre: #452b3b;
-  --mt-dining: #4b4020;
-  --mt-kitchen: #46352b;
-  --mt-lav: #223940;
-  --mt-locker: #243a2c;
-  --mt-pool: #1d4458;
-  --mt-gym: #4b3921;
-  --mt-weights: #35373b;
-  --mt-storage: #2f2d2a;
-  --mt-stair: #2c3652;
+  --map-bg: #11151d;
+  --map-ground: #1f2632;
+  --map-ground-below: #181e28;
+  --map-court: #11151d;
+  --map-wall: #8b95a6;
+  --map-edge: rgba(242, 244, 248, 0.14);
+  --map-label: #f2f4f8;
+  --map-hatch: #6d7789;
+  --map-room: #2d3543;
+  --map-place: #343d4d;
+  --map-quiet: #262d3a;
 }
 
 /* ---------------------------------------------------------------------------- layout */
 .mp-shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 32px;
   height: calc(100vh - 140px);
   height: calc(100dvh - 140px);
   min-height: 480px;
@@ -106,7 +56,6 @@
 .mp-stage {
   position: relative;
   min-width: 0;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--map-bg);
@@ -124,9 +73,6 @@
   flex-direction: column;
   min-height: 0;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .mp-panel-body {
@@ -134,17 +80,16 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 14px;
+  padding: 2px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
 }
 .mp-sheet-handle {
   display: none;
 }
-.mp-nomap-links {
-  justify-content: center;
-  margin-top: 4px;
+.mp-missing {
+  max-width: 26em;
 }
 
 /* ---------------------------------------------------------------------------- canvas */
@@ -185,23 +130,24 @@
   stroke: var(--map-edge);
   stroke-width: 0.12;
 }
-.t-class { fill: var(--mt-class); }
-.t-lab { fill: var(--mt-lab); }
-.t-art { fill: var(--mt-art); }
-.t-music { fill: var(--mt-music); }
-.t-lecture { fill: var(--mt-lecture); }
-.t-office { fill: var(--mt-office); }
-.t-media { fill: var(--mt-media); }
-.t-theatre { fill: var(--mt-theatre); }
-.t-dining { fill: var(--mt-dining); }
-.t-kitchen { fill: var(--mt-kitchen); }
-.t-lav { fill: var(--mt-lav); }
-.t-locker { fill: var(--mt-locker); }
-.t-pool { fill: var(--mt-pool); }
-.t-gym { fill: var(--mt-gym); }
-.t-weights { fill: var(--mt-weights); }
-.t-storage { fill: var(--mt-storage); }
-.t-stair { fill: var(--mt-stair); }
+.mp-room {
+  fill: var(--map-room);
+}
+.t-media,
+.t-theatre,
+.t-dining,
+.t-gym,
+.t-pool,
+.t-lecture {
+  fill: var(--map-place);
+}
+.t-kitchen,
+.t-lav,
+.t-locker,
+.t-storage,
+.t-stair {
+  fill: var(--map-quiet);
+}
 .mp-hatch {
   stroke: none;
 }
@@ -230,17 +176,18 @@
   vector-effect: non-scaling-stroke;
 }
 .mp-mine {
-  fill-opacity: 0.42;
-  stroke-width: 2px;
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }
 .mp-mine-pill rect {
-  stroke: var(--surface);
-  stroke-width: 1.5px;
+  fill: var(--bar);
 }
 .mp-mine-pill text {
+  fill: var(--bar-text);
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-anchor: middle;
   pointer-events: none;
@@ -255,15 +202,15 @@
   vector-effect: non-scaling-stroke;
 }
 .mp-route-casing {
-  stroke: var(--map-route-casing);
+  stroke: var(--bg);
   stroke-width: 10px;
 }
 .mp-route-line {
-  stroke: var(--map-route);
+  stroke: var(--accent);
   stroke-width: 6px;
 }
 .mp-route-flow {
-  stroke: rgba(255, 255, 255, 0.85);
+  stroke: var(--accent-text);
   stroke-width: 2px;
   stroke-dasharray: 2 12;
   /* a few runs to show which way to go, then still: animating the dashes repaints the whole map */
@@ -280,7 +227,7 @@
   }
 }
 .mp-route-other {
-  stroke: var(--map-route);
+  stroke: var(--accent);
   stroke-opacity: 0.4;
   stroke-width: 4px;
   stroke-dasharray: 2 8;
@@ -288,16 +235,19 @@
 
 /* markers (drawn at screen size) */
 .mp-pin path {
-  fill: var(--map-route);
-  stroke: var(--map-route-casing);
+  fill: var(--accent);
+  stroke: var(--bg);
   stroke-width: 2px;
 }
 .mp-pin-dot {
-  fill: #fff;
+  fill: var(--accent-text);
 }
 .mp-pin.is-other,
 .mp-start.is-other {
   opacity: 0.45;
+}
+.mp-pin.is-other .mp-pin-text {
+  display: none;
 }
 .mp-pin-text {
   font-family: var(--font);
@@ -311,12 +261,12 @@
   pointer-events: none;
 }
 .mp-start circle {
-  fill: var(--map-start);
-  stroke: #fff;
+  fill: var(--text);
+  stroke: var(--bg);
   stroke-width: 2.5px;
 }
 .mp-start .mp-start-dot {
-  fill: #fff;
+  fill: var(--bg);
   stroke: none;
 }
 .mp-entrance circle {
@@ -338,7 +288,7 @@
 }
 .mp-stairs-btn rect {
   fill: var(--surface);
-  stroke: var(--map-route);
+  stroke: var(--accent);
   stroke-width: 2px;
 }
 .mp-stairs-btn:hover rect,
@@ -353,8 +303,8 @@
   fill: var(--text);
 }
 .mp-stairs-btn circle {
-  fill: var(--map-route);
-  stroke: #fff;
+  fill: var(--accent);
+  stroke: var(--bg);
   stroke-width: 2px;
 }
 
@@ -379,13 +329,9 @@
   align-items: center;
   gap: 8px;
 }
-.mp-floors {
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
 .mp-floors button {
-  min-height: 34px;
-  font-weight: 600;
+  min-height: 44px;
+  background: var(--surface);
 }
 .mp-floor-dot {
   display: inline-block;
@@ -393,13 +339,11 @@
   height: 7px;
   margin-left: 6px;
   border-radius: 50%;
-  background: var(--map-route);
+  background: var(--accent);
   vertical-align: 1px;
 }
 .mp-tl .chip {
-  padding: 5px 12px;
-  font-size: 0.82rem;
-  box-shadow: var(--shadow);
+  min-height: 44px;
   background: var(--surface);
 }
 .mp-tl .chip-active {
@@ -407,25 +351,23 @@
   color: var(--accent-text);
 }
 .mp-compass {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
   display: grid;
   place-items: center;
 }
 .mp-compass-n {
-  fill: var(--danger);
+  fill: var(--accent);
 }
 .mp-compass-s {
   fill: var(--muted);
 }
 .mp-compass-text {
   font-family: var(--font);
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 10px;
+  font-weight: 700;
   fill: var(--text);
   text-anchor: middle;
   dominant-baseline: central;
@@ -434,24 +376,26 @@
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 .mp-zoom button {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 1.3rem;
+  font-size: 1.25rem;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
 }
 .mp-zoom button + button {
   border-top: 1px solid var(--border);
+}
+.mp-zoom button:last-child {
+  font-size: 0.95rem;
 }
 .mp-zoom button:hover {
   background: var(--surface-2);
@@ -463,9 +407,9 @@
   left: 12px;
   bottom: 12px;
   padding: 3px 7px 4px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  font-size: 0.72rem;
+  border-radius: var(--radius-bar);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text);
   pointer-events: none;
@@ -481,35 +425,19 @@
 .mp-search {
   position: relative;
 }
-.mp-search input {
-  padding-left: 34px;
-  min-height: 42px;
-  border-radius: 999px;
-  background: var(--surface-2);
-}
-.mp-search-icon {
-  position: absolute;
-  left: 12px;
-  top: 21px;
-  transform: translateY(-50%);
-  color: var(--muted);
-  font-size: 1.1rem;
-  pointer-events: none;
-}
 .mp-results {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   padding: 4px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
 }
 .mp-result {
   display: flex;
   flex-direction: column;
-  padding: 7px 10px;
-  border-radius: 6px;
+  padding: 12px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .mp-result.is-active {
@@ -519,7 +447,7 @@
   font-weight: 600;
 }
 .mp-result-meta {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
 }
 .mp-result-mine {
   color: var(--text);
@@ -542,25 +470,16 @@
   gap: 8px;
 }
 .mp-room-title h2 {
-  font-size: 1.3rem;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 .mp-room-title p {
   margin: 2px 0 0;
 }
 .mp-room-classes {
-  list-style: none;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 0.9rem;
   font-weight: 600;
-}
-.mp-room-classes li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 .mp-from {
   display: flex;
@@ -568,15 +487,10 @@
   gap: 8px;
 }
 .mp-from-label {
-  font-size: 0.85rem;
   font-weight: 600;
-  color: var(--muted);
 }
 .mp-from select {
   flex: 1;
-}
-.mp-go {
-  align-self: flex-start;
 }
 .mp-route-out {
   display: flex;
@@ -591,8 +505,8 @@
 }
 
 .mp-dirs-summary {
-  margin: 0 0 6px;
-  font-size: 1.05rem;
+  margin: 0 0 8px;
+  font-size: 1.125rem;
 }
 .mp-steps {
   list-style: none;
@@ -600,64 +514,30 @@
   padding: 0;
 }
 .mp-step {
-  position: relative;
-}
-.mp-step:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  left: 20px;
-  top: 40px;
-  bottom: -6px;
-  border-left: 2px dotted var(--border);
+  border-top: 1px solid var(--border);
 }
 .mp-step-floor {
-  margin: 8px 0 0 6px;
-  font-size: 0.72rem;
+  padding-top: 12px;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
+  color: var(--accent);
 }
 .mp-step-btn {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
   width: 100%;
-  padding: 7px 6px;
+  min-height: 48px;
+  padding: 10px 0;
   border: 0;
-  border-radius: var(--radius-sm);
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 0.93rem;
   text-align: left;
   cursor: pointer;
 }
 .mp-step-btn:hover {
-  background: var(--surface-2);
-}
-.mp-step-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 700;
-}
-.k-start .mp-step-icon {
-  background: color-mix(in srgb, var(--map-start) 18%, transparent);
-  color: var(--map-start);
-}
-.k-arrive .mp-step-icon,
-.k-stairs .mp-step-icon {
-  background: color-mix(in srgb, var(--map-route) 16%, transparent);
-  color: var(--map-route);
+  text-decoration: underline;
 }
 .mp-step-text {
-  padding-top: 4px;
   line-height: 1.35;
 }
 .k-arrive .mp-step-text,
@@ -668,16 +548,14 @@
 .mp-idle {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 24px;
 }
 .mp-idle p {
   margin: 0;
 }
-.mp-idle h3 {
-  margin-bottom: 6px;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.mp-idle h2 {
+  margin-bottom: 8px;
+  font-size: 1rem;
   color: var(--muted);
 }
 .mp-quick {
@@ -686,42 +564,33 @@
   padding: 0;
 }
 .mp-quick button {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   width: 100%;
-  padding: 7px 8px;
+  min-height: 60px;
+  padding: 8px 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-top: 1px solid var(--border);
   background: none;
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.mp-quick button:hover {
-  background: var(--surface-2);
-}
-.mp-quick .dot {
-  grid-row: span 2;
+.mp-quick button:hover .mp-quick-name {
+  text-decoration: underline;
 }
 .mp-quick-name {
+  font-size: 1.125rem;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .mp-places {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.mp-places .chip {
-  padding: 5px 11px;
-  font-size: 0.82rem;
-}
-
 /* ---------------------------------------------------------------------------- phones: bottom sheet */
 @media (max-width: 900px) {
   .mp-shell {
@@ -742,8 +611,7 @@
     bottom: 0;
     z-index: 5;
     max-height: 46%;
-    border-radius: 18px 18px var(--radius) var(--radius);
-    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.18);
+    border-top: 1px solid var(--border);
   }
   .mp-panel[data-open='true'] {
     max-height: 90%;
@@ -753,34 +621,28 @@
     justify-content: center;
     flex: none;
     width: 100%;
-    padding: 9px 0 5px;
+    align-items: center;
+    min-height: 32px;
+    padding: 0;
     border: 0;
     background: transparent;
     cursor: pointer;
   }
   .mp-sheet-handle span {
-    width: 42px;
+    width: 48px;
     height: 5px;
-    border-radius: 3px;
-    background: var(--border);
+    border-radius: var(--radius-bar);
+    background: var(--muted);
   }
   .mp-panel-body {
-    padding: 2px 14px 14px;
-    gap: 12px;
+    padding: 2px 2px 16px;
+    gap: 16px;
   }
   .mp-tl {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     right: 64px;
-  }
-  .mp-floors button {
-    padding: 5px 10px;
-    font-size: 0.8rem;
-  }
-  .mp-tl .chip {
-    padding: 5px 10px;
-    font-size: 0.78rem;
   }
   .mp-scale {
     bottom: calc(var(--mp-sheet, 0px) + 10px);

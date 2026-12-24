@@ -60,9 +60,9 @@ export default function BellView({ schedule, clock, todayBellId, todayCycleId }:
         {perDay ? (
           <div className="chip-row" role="group" aria-label="Cycle day">
             {schedule.cycle.days.map((d) => (
-              <Chip key={d.id} onClick={() => setDayId(d.id)} active={d === day} color="var(--accent)" title={d.id === todayCycleId ? 'Today' : undefined}>
+              <Chip key={d.id} onClick={() => setDayId(d.id)} active={d === day} title={d.id === todayCycleId ? 'Today' : undefined}>
                 {d.name}
-                {d.id === todayCycleId ? ' •' : ''}
+                {d.id === todayCycleId ? ' (today)' : ''}
               </Chip>
             ))}
           </div>

@@ -72,14 +72,14 @@ export default function EditCalendar({ s, onChange, today }: EditorSectionProps)
               <input type="date" value={d.end ?? ''} min={d.date} onChange={(e) => setOff(i, { end: e.target.value || undefined })} />
             </Field>
             <Button small variant="ghost" className="ed-del" onClick={() => setCal({ noSchool: cal.noSchool.filter((_, j) => j !== i) })} aria-label={`Remove ${d.name || 'day off'}`}>
-              ✕
+              Remove
             </Button>
           </li>
         ))}
       </ul>
       <div>
         <Button small onClick={() => setCal({ noSchool: [...cal.noSchool, { date: newDate, name: '' }] })}>
-          + Add day off
+          Add day off
         </Button>
       </div>
 
@@ -127,14 +127,14 @@ export default function EditCalendar({ s, onChange, today }: EditorSectionProps)
               </label>
             )}
             <Button small variant="ghost" className="ed-del" onClick={() => setCal({ specialDays: cal.specialDays.filter((_, j) => j !== i) })} aria-label={`Remove ${d.name || 'special day'}`}>
-              ✕
+              Remove
             </Button>
           </li>
         ))}
       </ul>
       <div>
         <Button small onClick={() => setCal({ specialDays: [...cal.specialDays, { date: newDate, name: '', bell: s.bells[1]?.id }] })}>
-          + Add special day
+          Add special day
         </Button>
       </div>
     </>

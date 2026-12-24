@@ -471,7 +471,7 @@ export function meetingTimes(schedule: SchoolSchedule, cls: Pick<ClassInfo, 'per
 
 /**
  * One line for a class's meeting times, grouping cycle days with the same times:
- * 'Every day · 8:00–8:52 AM', 'Days 1, 3 · 8:00–8:52 AM; Day 2 · 9:00–9:52 AM'.
+ * 'Every day: 8:00–8:52 AM', 'Days 1, 3: 8:00–8:52 AM; Day 2: 9:00–9:52 AM'.
  */
 export function summarizeMeetingTimes(schedule: SchoolSchedule, cls: Pick<ClassInfo, 'periods' | 'days'>, clock: '12h' | '24h' = '12h'): string {
   const times = meetingTimes(schedule, cls);
@@ -488,7 +488,7 @@ export function summarizeMeetingTimes(schedule: SchoolSchedule, cls: Pick<ClassI
     .map((g) => {
       const all = g.days[0] === EVERY_DAY || (groups.size === 1 && g.days.length === total && total > 1);
       const days = all ? 'Every day' : joinDayNames(g.days.map(shortCycleDayName));
-      return `${days} · ${g.slots.map((s) => formatTimeRange(s.start, s.end, clock)).join(' & ')}`;
+      return `${days}: ${g.slots.map((s) => formatTimeRange(s.start, s.end, clock)).join(' & ')}`;
     })
     .join('; ');
 }
@@ -543,13 +543,13 @@ export function upcomingCalendar(schedule: SchoolSchedule, from: ISODate): Calen
     if (!isISODate(sd.date) || sd.date < from) continue;
     const bell = findBell(schedule, sd.bell);
     const cyc = schedule.cycle.days.find((d) => d.id === sd.cycleDay);
-    const name = sd.name || [bell?.name, cyc?.name].filter(Boolean).join(' · ') || 'Special schedule';
+    const name = sd.name || [bell?.name, cyc?.name].filter(Boolean).join(', ') || 'Special schedule';
     out.push({ date: sd.date, name, kind: 'special', special: sd });
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind === b.kind ? 0 : a.kind === 'no-school' ? -1 : 1));
 }
 
-/** 'Snow day · No school', 'Day 3 · Early dismissal bell' */
+/** 'Snow day, No school', 'Day 3, Early dismissal bell' */
 export function describeOverride(o: DayOverride, schedule: SchoolSchedule | null | undefined): string {
   const parts: string[] = [];
   if (o.name) parts.push(o.name);
@@ -560,7 +560,7 @@ export function describeOverride(o: DayOverride, schedule: SchoolSchedule | null
     const bell = o.bell && (schedule?.bells.find((b) => b.id === o.bell)?.name ?? o.bell);
     if (bell && bell !== o.name) parts.push(`${bell} bell`);
   }
-  return parts.join(' · ') || 'No change';
+  return parts.join(', ') || 'No change';
 }
 
 /** an override with empty fields dropped; undefined when nothing is left */

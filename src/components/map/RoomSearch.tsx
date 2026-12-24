@@ -71,9 +71,6 @@ export default function RoomSearch({ rooms, floorNames, onPick, classNames, labe
       <label className="sr-only" htmlFor={`${id}-input`}>
         {label}
       </label>
-      <span className="mp-search-icon" aria-hidden>
-        ⌕
-      </span>
       <input
         id={`${id}-input`}
         type="search"
@@ -84,7 +81,7 @@ export default function RoomSearch({ rooms, floorNames, onPick, classNames, labe
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={show && results[active] ? `${id}-opt-${active}` : undefined}
-        placeholder={placeholder ?? 'Search rooms: 214, Media Center…'}
+        placeholder={placeholder ?? 'Find a room: 214, Media Center'}
         value={q}
         autoFocus={autoFocus}
         onChange={(e) => {
@@ -124,8 +121,8 @@ export default function RoomSearch({ rooms, floorNames, onPick, classNames, labe
               >
                 <span className="mp-result-title">{r.title}</span>
                 <span className="mp-result-meta muted">
-                  {roomTypeName(r.type)} · {floorNames[r.level] ?? `Floor ${r.level + 1}`}
-                  {mine && <strong className="mp-result-mine"> · {mine.join(', ')}</strong>}
+                  {roomTypeName(r.type)}, {floorNames[r.level] ?? `Floor ${r.level + 1}`}
+                  {mine && <strong className="mp-result-mine">, {mine.join(', ')}</strong>}
                 </span>
               </li>
             );

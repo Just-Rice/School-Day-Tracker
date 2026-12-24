@@ -6,7 +6,7 @@ import { Button } from '../ui';
 export type HomeworkView = 'upcoming' | 'class' | 'done';
 
 const VIEWS: { id: HomeworkView; label: string }[] = [
-  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'upcoming', label: 'By day' },
   { id: 'class', label: 'By class' },
   { id: 'done', label: 'Done' },
 ];
@@ -47,7 +47,7 @@ export default function HomeworkToolbar({ view, onView, counts, filters, onFilte
           <input type="search" placeholder="Search" value={filters.q ?? ''} onChange={(e) => set({ q: e.target.value })} />
         </label>
         <Button aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => !o)}>
-          Filters{active > 0 && <span className="badge">{active}</span>}
+          {active > 0 ? `Filters: ${active} on` : 'Filters'}
         </Button>
       </div>
       {open && (
@@ -72,7 +72,7 @@ export default function HomeworkToolbar({ view, onView, counts, filters, onFilte
               <option value="">All types</option>
               {ASSIGNMENT_TYPES.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.emoji} {t.label}
+                  {t.label}
                 </option>
               ))}
             </select>

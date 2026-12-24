@@ -169,13 +169,13 @@ export default function OnboardingPage() {
     body = (
       <>
         <h1 className="acct-title acct-step-title" ref={headingRef} tabIndex={-1}>
-          Welcome! Which school do you go to?
+          Which school do you go to?
         </h1>
-        <p className="muted">Your bell schedule, classes and homework in one place{draft.schoolId === 'other' ? '.' : ', plus a map that walks you to every room.'}</p>
+        <p className="muted">{draft.schoolId === 'other' ? 'You’ll add your own bell times next.' : 'Its bells are already in. You’ll add your classes next.'}</p>
         <SchoolPicker value={draft.schoolId} onChange={(schoolId) => update({ schoolId, grade: gradeFor(schoolId, draft.grade) })} />
         <div className="acct-step-foot">
           {firebaseEnabled && !user ? (
-            <button type="button" className="acct-link small" onClick={() => navigate('/login', { state: LOGIN_STATE })}>
+            <button type="button" className="link" onClick={() => navigate('/login', { state: LOGIN_STATE })}>
               Already have an account? Sign in
             </button>
           ) : (
@@ -193,7 +193,7 @@ export default function OnboardingPage() {
         <h1 className="acct-title acct-step-title" ref={headingRef} tabIndex={-1}>
           A little about you
         </h1>
-        <p className="muted">Both are optional; they just make the app feel like yours.</p>
+        <p className="muted">Both are optional.</p>
         <div className="form-grid">
           <Field label="What should we call you?">
             <input value={draft.displayName} onChange={(e) => update({ displayName: e.target.value })} autoComplete="given-name" maxLength={80} placeholder="Your first name" />

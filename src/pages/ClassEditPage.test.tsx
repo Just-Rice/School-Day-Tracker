@@ -158,8 +158,6 @@ describe('ClassEditPage: unsaved changes', () => {
     const router = mount(['/classes', '/classes/chem1/edit']);
     type('Office hours / extra help', 'Tue after school');
     await click('Delete');
-    expect(openDialog()).toBe('Delete Chemistry?');
-    await act(async () => fireEvent.click(inDialog('Delete class')));
     expect(fake.api.deleteClass).toHaveBeenCalledWith('chem1');
     expect(openDialog()).toBeNull();
     expect(router.state.location.pathname).toBe('/classes');
@@ -170,9 +168,7 @@ describe('ClassEditPage: unsaved changes', () => {
     type('Office hours / extra help', 'Tue after school');
     fake.api.deleteClass.mockRejectedValueOnce(new Error('Could not reach the server.'));
     await click('Delete');
-    await act(async () => fireEvent.click(inDialog('Delete class')));
-    expect(within(document.querySelector<HTMLElement>('dialog[open]')!).getByRole('alert')).toHaveTextContent('Could not reach the server.');
-    await act(async () => fireEvent.click(inDialog('Cancel')));
+    expect(screen.getByRole('alert')).toHaveTextContent('The class wasn’t deleted. Could not reach the server.');
     expect(openDialog()).toBeNull();
 
     await act(() => router.navigate('/homework'));

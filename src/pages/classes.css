@@ -1,194 +1,73 @@
-/* Classes list, class page and class form. --cls is the class's own color.
+/* Classes list, class page and class form.
    This file loads before styles.css, so rules that override a base rule there use a
    more specific selector (e.g. .btn.edit-remove, .field-hint.cls-err). */
 
-/* ------------------------------------------------------------------------------- icon */
-.cls-icon {
-  --cls: var(--muted);
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  border-radius: 28%;
-  line-height: 1;
-  background: color-mix(in srgb, var(--cls) 18%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--cls) 40%, transparent);
-  user-select: none;
-}
-.cls-icon-text {
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: color-mix(in srgb, var(--cls) 70%, var(--text));
-}
-
 /* ------------------------------------------------------------------------------- list */
-.classes-toolbar {
+.cls-lists {
   display: flex;
-  align-items: center;
-  gap: 8px 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 }
-.classes-search {
-  flex: 1 1 220px;
+.cls-lists p {
+  margin: 0;
 }
-.class-grid {
+.cls-rows {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 }
-.class-grid > li {
-  min-width: 0;
-  display: flex;
-}
-.class-card {
-  --cls: var(--muted);
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 14px 14px 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  color: var(--text);
-  text-decoration: none;
-  overflow: hidden;
-}
-.class-card::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  background: var(--cls);
-}
-.class-card:hover {
-  border-color: color-mix(in srgb, var(--cls) 50%, var(--border));
-}
-.class-card:hover h2 {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--cls) 60%, transparent);
-  text-underline-offset: 3px;
-}
-.class-card.is-archived::before {
-  opacity: 0.4;
-}
-.class-card.is-archived .cls-icon {
-  filter: grayscale(0.7);
-}
-.class-card-main {
-  flex: 1;
-  min-width: 0;
-}
-.class-card-title {
+.cls-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
 }
-.class-card-title h2 {
-  font-size: 1.05rem;
-  overflow-wrap: anywhere;
-  margin-right: 2px;
-}
-.class-card-facts {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
+.cls-row-main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  font-size: 0.88rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
-.class-card-facts li {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.class-card-facts li:first-child {
+.cls-row strong {
+  font-size: 1.125rem;
   font-weight: 600;
 }
-.class-card-facts li + li {
+.cls-row:hover strong,
+.cls-row:hover .cls-add {
+  text-decoration: underline;
+}
+.cls-room {
+  flex: none;
+  max-width: 40%;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cls-row-add .cls-row-main {
+  font-size: 1.125rem;
   color: var(--muted);
 }
-.class-card-badge {
-  flex: none;
-  margin-top: 2px;
-}
-.classes-section-head {
-  font-size: 0.85rem;
+.cls-add {
   font-weight: 700;
+  color: var(--accent);
+}
+.cls-section {
+  margin-bottom: 8px;
+  font-size: 1rem;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.empty-periods {
-  line-height: 2.1;
-  margin: 0;
-}
-a.chip {
-  text-decoration: none;
-  cursor: pointer;
-}
-a.chip:hover {
-  background: color-mix(in srgb, var(--chip) 24%, transparent);
-}
-.store-ideas {
-  list-style: none;
-  margin: 0 auto 8px;
-  padding: 0;
-  max-width: 440px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 0.92rem;
-}
-.store-ideas li {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-.store-icon {
-  flex: none;
-  width: 1.6em;
-  font-size: 1.15rem;
-  text-align: center;
 }
 
 /* ------------------------------------------------------------------------------- class page */
-.detail-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.class-hero {
-  --cls: var(--muted);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 2px 0 2px 12px;
-  border-left: 4px solid var(--cls);
-}
-.next-line {
-  margin: 0;
-}
-.next-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 0 0 3px var(--ok-soft);
-  vertical-align: 1px;
-}
 .banner.cls-banner {
   margin-bottom: 0;
 }
@@ -201,7 +80,7 @@ a.chip:hover {
 }
 .detail-grid {
   display: grid;
-  gap: 16px;
+  gap: 24px 32px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   align-items: start;
 }
@@ -259,13 +138,6 @@ a.chip:hover {
 .room-title {
   font-size: 1.05rem;
 }
-.room-links {
-  margin-top: 8px;
-}
-.room-links .btn {
-  white-space: normal;
-  text-align: left;
-}
 .list.alt-rooms {
   margin-top: 12px;
   border-top: 1px solid var(--border);
@@ -291,8 +163,8 @@ a.chip:hover {
   text-decoration: underline;
 }
 .cd-hw-overdue {
-  color: var(--danger);
-  font-weight: 600;
+  color: var(--text);
+  font-weight: 700;
 }
 .cd-hw-foot {
   margin: 8px 0 0;
@@ -322,7 +194,7 @@ a.chip:hover {
 .class-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 .stack.gap-12 {
   gap: 12px;
@@ -343,115 +215,14 @@ a.chip:hover {
 .cls-err,
 .field-hint.cls-err {
   color: var(--danger);
-  font-size: 0.8rem;
+  font-weight: 600;
 }
 .class-form input[aria-invalid='true'],
 .class-form textarea[aria-invalid='true'] {
   border-color: var(--danger);
-  box-shadow: 0 0 0 1px var(--danger);
 }
 .cls-card-intro {
   margin: 0 0 12px;
-}
-
-/* color swatches: radios styled as round buttons */
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.swatch {
-  --swatch: var(--muted);
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--swatch);
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-.swatches .swatch input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.swatch span {
-  visibility: hidden;
-  pointer-events: none;
-}
-.swatch:has(input:checked),
-.swatch-on {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--swatch);
-}
-.swatch:has(input:checked) span,
-.swatch-on span {
-  visibility: visible;
-}
-.swatch:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 5px;
-}
-.swatch-custom {
-  background: conic-gradient(#e03e3e, #ee7d00, #c99a06, #2f9e44, #1593c4, #6559d6, #d6337a, #e03e3e);
-}
-.swatch-custom.swatch-on {
-  background: var(--swatch);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
-}
-.swatch-custom:not(.swatch-on) span {
-  visibility: visible;
-  font-size: 1.1rem;
-}
-
-/* icon */
-.row.icon-row {
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 10px;
-}
-.icon-input {
-  flex: none;
-  width: 4.2em;
-  text-align: center;
-  font-size: 1.3rem;
-  padding: 4px;
-}
-.icon-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-}
-.icon-btn {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.icon-btn:hover {
-  background: var(--surface-2);
-}
-.icon-btn.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 /* checkbox chips (periods, cycle days) */
@@ -478,22 +249,20 @@ a.chip:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 4px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  font-size: 0.9rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 0.95rem;
   font-weight: 600;
   pointer-events: none;
 }
 .pick:hover > span {
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-2) 88%, var(--text));
 }
 .pick > input:checked + span {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-text);
 }
 .pick > input:focus-visible + span {
@@ -507,7 +276,7 @@ a.chip:hover {
   background: var(--border);
 }
 .cls-fieldset[aria-invalid='true'] .pick > span {
-  border-color: var(--danger);
+  outline: 1px solid var(--danger);
 }
 .when-preview {
   margin: 0;
@@ -519,24 +288,21 @@ a.chip:hover {
   position: relative;
 }
 .combo input {
-  padding-right: 38px;
+  padding-right: 68px;
 }
 .combo-clear {
   position: absolute;
   right: 4px;
-  top: 4px;
-  width: 30px;
-  height: 30px;
+  top: 2px;
+  min-height: 44px;
+  padding: 0 8px;
   border: none;
-  border-radius: 6px;
   background: transparent;
-  color: var(--muted);
+  color: var(--accent);
   font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
-}
-.combo-clear:hover {
-  background: var(--surface-2);
-  color: var(--text);
 }
 .combo-list {
   position: absolute;
@@ -551,8 +317,7 @@ a.chip:hover {
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius);
 }
 .combo-list[hidden] {
   display: none;
@@ -563,8 +328,8 @@ a.chip:hover {
   justify-content: space-between;
   gap: 4px 10px;
   flex-wrap: wrap;
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 12px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .combo-list li.active {
@@ -577,10 +342,10 @@ a.chip:hover {
 }
 .combo-meta {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.9rem;
 }
 .field-hint.room-linked {
-  color: var(--ok);
+  color: var(--text);
 }
 
 /* repeatable rows: links, details, other rooms */
@@ -592,9 +357,8 @@ a.chip:hover {
 }
 .edit-row-block {
   grid-template-columns: minmax(0, 1fr) auto;
-  padding: 12px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 .edit-cell {
   display: flex;
@@ -603,8 +367,7 @@ a.chip:hover {
   min-width: 0;
 }
 .btn.edit-remove {
-  min-width: 38px;
-  min-height: 38px;
+  min-height: 48px;
 }
 .suggest-row {
   display: flex;
@@ -629,19 +392,14 @@ a.chip:hover {
 /* save bar stays in view while scrolling the long form */
 .form-bar {
   position: sticky;
-  bottom: 12px;
+  bottom: 0;
   z-index: 10;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
-}
-.banner.form-bar-msg {
-  margin: 0;
+  padding: 12px 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
 }
 .form-bar-buttons {
   display: flex;
@@ -652,6 +410,6 @@ a.chip:hover {
 @media (max-width: 760px) {
   /* above the bottom tab bar */
   .form-bar {
-    bottom: calc(68px + env(safe-area-inset-bottom));
+    bottom: calc(var(--nav) + env(safe-area-inset-bottom));
   }
 }

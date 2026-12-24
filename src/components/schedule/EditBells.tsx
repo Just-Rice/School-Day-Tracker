@@ -24,7 +24,7 @@ export default function EditBells({ s, onChange, rename, ask }: EditorSectionPro
       <div>
         <p className="muted">No bell schedules yet.</p>
         <Button small onClick={() => onChange(addBell(s))}>
-          + Add bell schedule
+          Add bell schedule
         </Button>
       </div>
     );
@@ -40,7 +40,7 @@ export default function EditBells({ s, onChange, rename, ask }: EditorSectionPro
       <p className="muted small">The first bell schedule is the regular day; others (early dismissal, delayed opening, …) are used on special days or when you pick them for a date.</p>
       <div className="chip-row" role="group" aria-label="Bell schedule to edit">
         {s.bells.map((b, i) => (
-          <Chip key={b.id} onClick={() => selectBell(b.id)} active={b === bell} color="var(--accent)">
+          <Chip key={b.id} onClick={() => selectBell(b.id)} active={b === bell}>
             {b.name || b.id}
             {i === 0 ? ' (regular)' : ''}
           </Chip>
@@ -81,7 +81,7 @@ export default function EditBells({ s, onChange, rename, ask }: EditorSectionPro
             selectBell(next.bells[next.bells.length - 1].id, next);
           }}
         >
-          + New bell schedule
+          New bell schedule
         </Button>
         {s.bells[0] !== bell && (
           <Button small onClick={() => onChange(makeRegular(s, bell.id))}>
@@ -114,9 +114,9 @@ export default function EditBells({ s, onChange, rename, ask }: EditorSectionPro
       {cycleDays.length > 0 && (
         <div className="chip-row" role="group" aria-label="Times for">
           {['*', ...cycleDays.map((d) => d.id)].map((k) => (
-            <Chip key={k} onClick={() => setKey(k)} active={k === key} color="var(--accent)" title={bell.days[k] ? `${dayName(k)} has its own times` : undefined}>
+            <Chip key={k} onClick={() => setKey(k)} active={k === key} title={bell.days[k] ? `${dayName(k)} has its own times` : undefined}>
               {k === '*' ? 'All days' : dayName(k)}
-              {k !== '*' && bell.days[k] ? ' •' : ''}
+              {k !== '*' && bell.days[k] ? ' (own)' : ''}
             </Chip>
           ))}
         </div>
@@ -182,7 +182,7 @@ export default function EditBells({ s, onChange, rename, ask }: EditorSectionPro
                     </select>
                   </label>
                   <Button small variant="ghost" className="ed-del" onClick={() => setSlots(slots.filter((_, j) => j !== i))} aria-label={`Remove ${what} at ${x.start}`}>
-                    ✕
+                    Remove
                   </Button>
                 </li>
               );
@@ -190,7 +190,7 @@ export default function EditBells({ s, onChange, rename, ask }: EditorSectionPro
           </ul>
           <div className="row">
             <Button small onClick={() => setSlots([...slots, nextSlot(slots, s.periods)])}>
-              + Add time
+              Add time
             </Button>
             {!isSorted && (
               <Button small onClick={() => setSlots(sorted)}>

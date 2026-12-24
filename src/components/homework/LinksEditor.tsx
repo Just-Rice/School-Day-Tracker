@@ -45,15 +45,15 @@ export default function LinksEditor({
               </div>
               <span className="hw-icon-btns">
                 {isSafeUrl(l.url) && (
-                  <a className="btn btn-ghost btn-sm" href={l.url} target="_blank" rel="noreferrer noopener" aria-label={`Open ${l.label || l.url}`} title="Open">
-                    ↗
+                  <a className="btn btn-ghost btn-sm" href={l.url} target="_blank" rel="noreferrer noopener" aria-label={`Open ${l.label || l.url}`}>
+                    Open
                   </a>
                 )}
                 <Button small variant="ghost" onClick={() => onChange(moveItem(value, i, -1))} disabled={i === 0} aria-label={`Move link ${i + 1} up`}>
-                  ↑
+                  Up
                 </Button>
                 <Button small variant="ghost" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Remove link ${i + 1}`}>
-                  ✕
+                  Remove
                 </Button>
               </span>
             </li>

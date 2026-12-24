@@ -28,14 +28,14 @@ export default function LoadErrorScreen({ message, onRetry }: { message: string;
   return (
     <AuthShell>
       <Card>
-        <h1 className="acct-title">Couldn’t load your data</h1>
+        <h1 className="acct-title">Your account didn’t load</h1>
         <p>
-          Your schedule, classes and homework couldn’t be loaded from your account{user?.email ? <> ({user.email})</> : null}.
+          Nothing is lost. Your classes and homework are still in your account{user?.email ? <> ({user.email})</> : null}, this device just couldn’t reach them.
         </p>
         <div className="banner banner-error acct-banner" role="alert">
           {message}
         </div>
-        <p className="muted small">Try again in a little while. Or sign out to use the app with what’s saved in this browser; you can sign in again later.</p>
+        <p className="muted small">If trying again doesn’t help, sign out to use what’s saved in this browser. You can sign back in any time.</p>
         <div className="row acct-actions">
           <Button variant="primary" onClick={onRetry} disabled={busy}>
             Try again

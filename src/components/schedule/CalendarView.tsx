@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ISODate, SchoolSchedule } from '../../types';
 import { formatDate } from '../../lib/dates';
 import { isISODate, upcomingCalendar } from '../../lib/schedule';
-import { Button, Chip } from '../ui';
+import { Button } from '../ui';
 
 const SHOW = 8;
 
@@ -16,9 +16,9 @@ export default function CalendarView({ schedule, today }: { schedule: SchoolSche
     <div className="stack">
       <dl className="kv">
         <dt>First day</dt>
-        <dd>{isISODate(cal.firstDay) ? formatDate(cal.firstDay, { long: true }) : '—'}</dd>
+        <dd>{isISODate(cal.firstDay) ? formatDate(cal.firstDay, { long: true }) : 'Not set'}</dd>
         <dt>Last day</dt>
-        <dd>{isISODate(cal.lastDay) ? formatDate(cal.lastDay, { long: true }) : '—'}</dd>
+        <dd>{isISODate(cal.lastDay) ? formatDate(cal.lastDay, { long: true }) : 'Not set'}</dd>
       </dl>
       <h3>Coming up</h3>
       {events.length === 0 ? (
@@ -36,20 +36,16 @@ export default function CalendarView({ schedule, today }: { schedule: SchoolSche
                 <span>
                   <span className="cal-date">
                     {formatDate(e.date)}
-                    {e.end && ` – ${formatDate(e.end)}`}
+                    {e.end && ` to ${formatDate(e.end)}`}
                   </span>
                   <br />
                   <span>{e.name}</span>
                 </span>
                 <span className="row">
                   {e.kind === 'no-school' ? (
-                    <Chip color="var(--danger)">No school</Chip>
+                    <span className="muted">No school</span>
                   ) : (
-                    tags.map((t) => (
-                      <Chip key={t} color="var(--warn)">
-                        {t}
-                      </Chip>
-                    ))
+                    <span className="muted">{tags.join(', ')}</span>
                   )}
                 </span>
               </li>

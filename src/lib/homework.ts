@@ -5,15 +5,15 @@ import { addDays, daysBetween, parseISODate, todayISO, toMinutes } from './dates
 import { newId } from './id';
 import { classesOnDay } from './schedule';
 
-export const ASSIGNMENT_TYPES: readonly { id: AssignmentType; label: string; emoji: string }[] = [
-  { id: 'homework', label: 'Homework', emoji: '📝' },
-  { id: 'test', label: 'Test', emoji: '🎯' },
-  { id: 'quiz', label: 'Quiz', emoji: '❓' },
-  { id: 'project', label: 'Project', emoji: '🛠️' },
-  { id: 'essay', label: 'Essay', emoji: '✍️' },
-  { id: 'reading', label: 'Reading', emoji: '📖' },
-  { id: 'lab', label: 'Lab', emoji: '🧪' },
-  { id: 'other', label: 'Other', emoji: '📌' },
+export const ASSIGNMENT_TYPES: readonly { id: AssignmentType; label: string }[] = [
+  { id: 'homework', label: 'Homework' },
+  { id: 'test', label: 'Test' },
+  { id: 'quiz', label: 'Quiz' },
+  { id: 'project', label: 'Project' },
+  { id: 'essay', label: 'Essay' },
+  { id: 'reading', label: 'Reading' },
+  { id: 'lab', label: 'Lab' },
+  { id: 'other', label: 'Other' },
 ];
 
 /** low to high, the order they read in a picker */
@@ -285,6 +285,23 @@ export function dueSoonUntil(today: ISODate, days: number, getDay: (d: ISODate) 
     if (getDay(date).isSchoolDay) return date > end ? date : end;
   }
   return end;
+}
+
+export interface Workload {
+  /** open assignments due through the next school day, overdue ones included */
+  due: Assignment[];
+  /** their estimated minutes together; null when any of them has no estimate */
+  minutes: number | null;
+  /** the day all of it has to be done by: the next school day */
+  until: ISODate;
+}
+
+/** What's left to do before the next school day. */
+export function workload(list: readonly Assignment[], today: ISODate, getDay: (d: ISODate) => DayInfo): Workload {
+  const until = dueSoonUntil(today, 1, getDay);
+  const due = sortAssignments(list.map(normalizeAssignment).filter((a) => a.status !== 'done' && a.dueDate <= until));
+  const minutes = due.every((a) => !!a.estimatedMinutes) ? due.reduce((n, a) => n + a.estimatedMinutes!, 0) : null;
+  return { due, minutes, until };
 }
 
 export function subtaskProgress(a: Pick<Assignment, 'subtasks'>): { done: number; total: number } {

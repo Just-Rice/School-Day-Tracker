@@ -1,6 +1,5 @@
 import type { Bell, ClassInfo, SchoolSchedule } from '../../types';
 import { classesOnDay, formatTimeRange, rotationRows, slotName } from '../../lib/schedule';
-import { Dot } from '../ui';
 import { roomText } from './bits';
 
 /**
@@ -37,18 +36,16 @@ export default function RotationTable({ schedule, classes, clock, bell, todayCyc
                 if (!slot)
                   return (
                     <td key={d.id} className={d.id === todayCycleId ? 'is-today' : undefined}>
-                      <span className="muted">—</span>
+                      <span className="muted">None</span>
                     </td>
                   );
                 const [m] = classesOnDay({ date: '', isSchoolDay: true, cycleDay: d, slots: [slot], notes: [] }, classes);
-                const sub = [m.cls ? slotName(schedule, slot) : '', m.cls ? roomText(m.room) : '', r.start ? '' : formatTimeRange(slot.start, slot.end, clock)].filter(Boolean).join(' · ');
+                const sub = [m.cls ? slotName(schedule, slot) : '', m.cls ? roomText(m.room) : '', r.start ? '' : formatTimeRange(slot.start, slot.end, clock)].filter(Boolean).join(', ');
                 return (
                   <td key={d.id} className={d.id === todayCycleId ? 'is-today' : undefined}>
                     <div className="rot-cell">
                       {m.cls ? (
-                        <span className="rot-cls">
-                          <Dot color={m.cls.color} /> {m.cls.name}
-                        </span>
+                        <span className="rot-cls">{m.cls.name}</span>
                       ) : (
                         <span>{slotName(schedule, slot)}</span>
                       )}

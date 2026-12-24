@@ -97,21 +97,21 @@ describe('MapPage: my classes', () => {
   });
 
   const listed = async (container: HTMLElement) => {
-    await screen.findByRole('heading', { name: 'My classes' });
+    await screen.findByRole('heading', { name: 'Your classes' });
     return [...container.querySelectorAll('.mp-quick li')].map((li) => `${li.querySelector('.mp-quick-name')!.textContent} @ ${li.querySelector('.muted')!.textContent}`);
   };
 
   it("shows only classes whose rooms were picked on this school's map", async () => {
     const { container } = renderAt('/map');
     // Biology's link is from before rooms kept their school, so it counts as the current one's
-    expect(await listed(container)).toEqual(['Chemistry @ Room A104 · 1st floor', 'Biology @ Room 214 · 2nd floor']);
+    expect(await listed(container)).toEqual(['Chemistry @ Room A104, 1st floor', 'Biology @ Room 214, 2nd floor']);
     expect(screen.queryByText(/\bBand\b|\bPE\b/)).toBeNull();
   });
 
   it("offers only this school's class rooms to start from", async () => {
     renderAt('/map?to=A104');
     const from = await screen.findByLabelText('From');
-    const options = [...from.querySelectorAll('optgroup[label="My classes"] option')].map((o) => o.textContent);
+    const options = [...from.querySelectorAll('optgroup[label="Your classes"] option')].map((o) => o.textContent);
     expect(options).toEqual(['Biology (Room 214)']);
   });
 
@@ -120,7 +120,7 @@ describe('MapPage: my classes', () => {
     const { container } = renderAt('/map');
     const rows = await listed(container);
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toMatch(/^Biology \/ Band @ Room 214 · 1st floor/);
+    expect(rows[0]).toMatch(/^Biology, Band @ Room 214, 1st floor/);
     expect(rows.slice(1).map((r) => r.split(' @ ')[0])).toEqual(['PE', 'PE']);
     expect(screen.queryByText(/Chemistry/)).toBeNull();
   });

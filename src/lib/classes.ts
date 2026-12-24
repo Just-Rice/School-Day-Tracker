@@ -43,54 +43,6 @@ export function pickColor(classes: Pick<ClassInfo, 'color' | 'archived'>[]): str
   return best;
 }
 
-export interface IconSuggestion {
-  icon: string;
-  label: string;
-  /** class names this icon fits, for suggestIcon() */
-  match?: RegExp;
-}
-
-// Order matters for suggestIcon(): the first match wins, so specific subjects come first.
-export const ICON_SUGGESTIONS: IconSuggestion[] = [
-  { icon: '🧪', label: 'Chemistry', match: /chem/i },
-  { icon: '🧬', label: 'Biology', match: /bio|anatomy|genetic|life sci/i },
-  { icon: '⚛️', label: 'Physics', match: /physics/i },
-  { icon: '🌱', label: 'Environmental science', match: /enviro|ecolog|earth|geolog/i },
-  { icon: '🔬', label: 'Science', match: /(?<!(computer|political|social|library) )scien|\blab\b|forensic/i },
-  { icon: '📊', label: 'Statistics', match: /statist|data/i },
-  { icon: '📐', label: 'Geometry', match: /geometr|trig/i },
-  { icon: '➗', label: 'Math', match: /math|algebra|calc|precalc|pre-calc/i },
-  { icon: '💻', label: 'Computer science', match: /comput|coding|program|\bcs\b|software|web/i },
-  { icon: '🤖', label: 'Robotics & engineering', match: /robot|engineer/i },
-  { icon: '🔧', label: 'Technology', match: /tech|wood|metal|manufactur/i },
-  { icon: '📖', label: 'English & literature', match: /english|literat|\bela\b|reading/i },
-  { icon: '✍️', label: 'Writing', match: /writ|composition|creative/i },
-  { icon: '📰', label: 'Journalism', match: /journal|newspaper|yearbook|media/i },
-  { icon: '🗣️', label: 'World language', match: /spanish|french|german|chinese|mandarin|japanese|latin|hindi|italian|korean|language|\besl\b/i },
-  { icon: '🌍', label: 'World history & geography', match: /world|global|geograph/i },
-  { icon: '🏛️', label: 'US history & government', match: /histor|government|civics|politic|social stud|law/i },
-  { icon: '💰', label: 'Economics & finance', match: /econ|financ|account/i },
-  { icon: '💼', label: 'Business', match: /business|marketing|entrepreneur/i },
-  { icon: '🧠', label: 'Psychology', match: /psych|sociolog|philosoph/i },
-  { icon: '🎨', label: 'Art', match: /\bart\b|drawing|paint|ceramic|sculpt|design/i },
-  { icon: '📷', label: 'Photography & film', match: /photo|film|video/i },
-  { icon: '🎻', label: 'Orchestra', match: /orchestra|string/i },
-  { icon: '🥁', label: 'Band', match: /band|percussion|jazz/i },
-  { icon: '🎤', label: 'Choir', match: /choir|chorus|vocal/i },
-  { icon: '🎵', label: 'Music', match: /music/i },
-  { icon: '🎭', label: 'Theater', match: /theat|drama|acting/i },
-  { icon: '🏀', label: 'Physical education', match: /\bpe\b|phys(ical)? ed|gym|sport|fitness/i },
-  { icon: '🩺', label: 'Health', match: /health|medic/i },
-  { icon: '🍳', label: 'Culinary', match: /culinar|cook|food|nutrition/i },
-  { icon: '📚', label: 'Study hall', match: /study|homeroom|\bwin\b|advisory/i },
-];
-
-/** An emoji that fits the class name ('AP Chemistry' -> '🧪'), if any. */
-export function suggestIcon(name: string): string | undefined {
-  if (!name.trim()) return undefined;
-  return ICON_SUGGESTIONS.find((s) => s.match?.test(name))?.icon;
-}
-
 export const COURSE_LEVELS: CourseLevel[] = ['CP', 'Honors', 'Accelerated', 'AP', 'Other'];
 
 export const LEVEL_LABELS: Record<CourseLevel, string> = {
@@ -99,13 +51,6 @@ export const LEVEL_LABELS: Record<CourseLevel, string> = {
   Accelerated: 'Accelerated',
   AP: 'AP',
   Other: 'Other',
-};
-
-/** chip colors per level; CP and Other use the neutral chip */
-export const LEVEL_COLORS: Partial<Record<CourseLevel, string>> = {
-  Honors: '#2f6fdf',
-  Accelerated: '#0f9a8a',
-  AP: '#a23fbf',
 };
 
 export const TERMS: Term[] = ['full', 'S1', 'S2', 'Q1', 'Q2', 'Q3', 'Q4', 'T1', 'T2', 'T3'];
@@ -464,11 +409,11 @@ export function describeDays(days: string[] | undefined, schedule?: SchoolSchedu
   return joinNames(ordered.map((id) => cycleDayName(id, schedule)));
 }
 
-/** 'Period 3', or 'Period 3 · A & C Days' for a class that only meets on some days */
+/** 'Period 3', or 'Period 3, A & C Days' for a class that only meets on some days */
 export function meetingSummary(c: Pick<ClassInfo, 'periods' | 'days'>, schedule?: SchoolSchedule | null): string {
   const p = describePeriods(c.periods, schedule);
   const d = c.days?.length ? describeDays(c.days, schedule) : '';
-  return [p, d === 'Every day' ? '' : d].filter(Boolean).join(' · ');
+  return [p, d === 'Every day' ? '' : d].filter(Boolean).join(', ');
 }
 
 export interface MeetingGroup {

@@ -81,14 +81,14 @@ export function LinksEditor({ links, onChange, errors, idPrefix }: { links: Link
               drop(i);
               onChange(remove(links, i));
             }}>
-              ✕
+              Remove
             </Button>
           </div>
         );
       })}
       <div>
         <Button small onClick={() => onChange([...links, { label: '', url: '' }])}>
-          + Add link
+          Add a link
         </Button>
       </div>
     </div>
@@ -135,14 +135,14 @@ export function CustomFieldsEditor({ fields, onChange, errors, idPrefix }: { fie
               drop(i);
               onChange(remove(fields, i));
             }}>
-              ✕
+              Remove
             </Button>
           </div>
         );
       })}
       <div className="row">
         <Button small onClick={() => onChange([...fields, { key: '', value: '' }])}>
-          + Add a detail
+          Add a detail
         </Button>
       </div>
       {unused.length > 0 && (
@@ -150,7 +150,7 @@ export function CustomFieldsEditor({ fields, onChange, errors, idPrefix }: { fie
           <span className="muted small">Ideas:</span>
           {unused.map((s) => (
             <button key={s} type="button" className="chip" onClick={() => onChange([...fields, { key: s, value: '' }])}>
-              + {s}
+              {s}
             </button>
           ))}
         </div>
@@ -206,13 +206,13 @@ export function AltRoomsEditor({
               drop(i);
               onChange(remove(rows, i));
             }}>
-            ✕
+            Remove
           </Button>
         </div>
       ))}
       <div>
         <Button small onClick={() => onChange([...rows, { days: [], room: { label: '' } }])}>
-          + Different room on some days
+          Add a different room for some days
         </Button>
       </div>
     </div>

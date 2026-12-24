@@ -3,8 +3,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const THEME = '#1f45a8';
-const BACKGROUND = '#f5f6f8';
+const THEME = '#ffffff';
+const BACKGROUND = '#ffffff';
 // BASE_PATH is set by the GitHub Pages workflow (e.g. /School-Day-Tracker/); '/' everywhere else.
 // The manifest, service worker and icon paths below are all relative, so they follow it.
 const BASE = process.env.BASE_PATH || '/';

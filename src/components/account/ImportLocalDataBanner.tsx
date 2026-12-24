@@ -84,7 +84,7 @@ export default function ImportLocalDataBanner() {
   }
 
   return (
-    <section className="banner banner-info acct-import-banner" aria-label="Data on this device" aria-live="polite">
+    <section className="banner acct-import-banner" aria-label="Data on this device" aria-live="polite">
       <p>{text}</p>
       <div className="row">{actions}</div>
       {dc.error && (

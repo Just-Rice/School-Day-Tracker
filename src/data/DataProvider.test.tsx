@@ -86,13 +86,13 @@ describe('DataProvider', () => {
       fake.live('assignments').cb([]);
       fake.live('profile').onError!(new Error(DENIED), 'listen');
     });
-    expect(screen.getByRole('heading', { name: 'Couldn’t load your data' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your account didn’t load' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(DENIED);
     expect(screen.queryByText('Loading…')).toBeNull();
 
     // Try again subscribes again; once everything arrives, the app is back
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(screen.queryByRole('heading', { name: 'Couldn’t load your data' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Your account didn’t load' })).toBeNull();
     deliverAll([cls]);
     expect(screen.getByText('APP 1 classes')).toBeInTheDocument();
   });

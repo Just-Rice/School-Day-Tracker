@@ -17,7 +17,7 @@ function dayText(schedule: SchoolSchedule, date: ISODate, overrides: Record<ISOD
   if (!isISODate(date)) return '';
   const d = resolveDay(schedule, date, overrides);
   if (!d.isSchoolDay) return `No school (${d.reason})`;
-  return [d.cycleDay && schedule.cycle.mode === 'rotation' ? d.cycleDay.name : '', d.bell?.name, ...d.notes.filter((n) => n !== d.bell?.name)].filter(Boolean).join(' · ') || 'School day';
+  return [d.cycleDay && schedule.cycle.mode === 'rotation' ? d.cycleDay.name : '', d.bell?.name, ...d.notes.filter((n) => n !== d.bell?.name)].filter(Boolean).join(', ') || 'School day';
 }
 
 /** Per-user changes to single dates: snow days, "today is Day 3", early dismissals. */
@@ -47,7 +47,7 @@ export default function DayOverridesCard({ schedule, today }: { schedule: School
       await saveProfile({ dayOverrides: { ...kept, ...next } });
       setStatus(msg);
     } catch {
-      setStatus('Could not save the change.');
+      setStatus('That didn’t save. The day is still as it was.');
     }
   };
   const apply = () => {
@@ -68,7 +68,7 @@ export default function DayOverridesCard({ schedule, today }: { schedule: School
     <li key={d} className="ov-item">
       <span>
         <span className="cal-date">{relativeDay(d, today)}</span>
-        {relativeDay(d, today) !== formatDate(d) && <span className="muted small"> · {formatDate(d)}</span>}
+        {relativeDay(d, today) !== formatDate(d) && <span className="muted">, {formatDate(d)}</span>}
         <br />
         <span>{describeOverride(overrides[d], schedule)}</span>
       </span>
@@ -93,8 +93,8 @@ export default function DayOverridesCard({ schedule, today }: { schedule: School
 
   return (
     <Card title="Day changes" className="sched-cards">
-      <p className="muted small" style={{ marginTop: -4 }}>
-        Snow day? Early dismissal?{schedule.cycle.mode === 'rotation' ? ' School says it’s a different day in the rotation?' : ''} Change a single date here; it only affects your schedule.
+      <p className="muted">
+        For snow days, early outs{schedule.cycle.mode === 'rotation' ? ' and changes to the rotation' : ''} on any date. It only changes your own schedule.
       </p>
       <form
         className="stack"
@@ -149,7 +149,7 @@ export default function DayOverridesCard({ schedule, today }: { schedule: School
           )}
         </div>
         <div className="row" aria-label="Quick picks" role="group">
-          <span className="muted small">Quick:</span>
+          <span className="muted">Quick:</span>
           <Chip onClick={() => setDraft({ noSchool: true, name: 'Snow day' })}>Snow day</Chip>
           {schedule.bells
             .filter((b) => b !== regular)
@@ -173,7 +173,7 @@ export default function DayOverridesCard({ schedule, today }: { schedule: School
               Remove
             </Button>
           )}
-          <span className="muted small" role="status">
+          <span className="muted" role="status">
             {status}
           </span>
         </div>

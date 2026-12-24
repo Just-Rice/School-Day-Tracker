@@ -4,9 +4,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { MapRoom, SchoolId } from '../types';
-import { Card, Chip, Dot, EmptyState, Page, Spinner } from '../components/ui';
+import { Chip, EmptyState, Page, Spinner } from '../components/ui';
+import { NoSignal } from '../components/Signal';
 import { useData } from '../data/DataProvider';
 import { SCHOOLS } from '../schools';
+import { shortClassName } from '../lib/classNames';
 import { roomMapKey, useSchoolMap } from '../lib/mapData';
 import { buildDirections, toMap, type DirectionStep } from '../lib/directions';
 import MapCanvas, { type Highlight, type MapFocus } from '../components/map/MapCanvas';
@@ -48,21 +50,23 @@ export default function MapPage() {
 function NoMap() {
   return (
     <Page title="Map">
-      <Card>
-        <EmptyState icon="🗺️" title="Maps are available for HSN and CMS">
-          School Day Tracker has indoor maps with walking directions for WW-P High School North and Community Middle School. Your school is set to another school, so there's no map to show. You can switch schools in Settings, or explore the 3D models.
-        </EmptyState>
-        <div className="row mp-nomap-links">
+      <EmptyState
+        title="There’s no map of your school"
+        action={
           <Link className="btn btn-primary" to="/settings">
             Change school
           </Link>
-          {[SCHOOLS.hsn, SCHOOLS.cms].map((s) => (
-            <a key={s.id} className="btn" href={s.model3d} target="_blank" rel="noopener noreferrer">
-              {s.short} in 3D ↗
-            </a>
-          ))}
-        </div>
-      </Card>
+        }
+      >
+        The maps with walking directions cover High School North and Community Middle School. Your school is set to another one.
+      </EmptyState>
+      <p className="links">
+        {[SCHOOLS.hsn, SCHOOLS.cms].map((s) => (
+          <a key={s.id} href={s.model3d} target="_blank" rel="noopener noreferrer">
+            Walk {s.short} in 3D
+          </a>
+        ))}
+      </p>
     </Page>
   );
 }
@@ -125,18 +129,17 @@ function SchoolMap({ schoolId }: { schoolId: SchoolId }) {
 
   // ------------------------------------------------------------------ the user's classes
   const mine = useMemo(() => {
-    const byRoom = new Map<string, { name: string; color: string }[]>();
+    const byRoom = new Map<string, string[]>();
     for (const c of classes) {
       if (c.archived) continue;
       // rooms picked on another school's map aren't on this one (even when a key like '214' is)
       const keys = new Set([c.room, ...(c.altRooms ?? []).map((a) => a.room)].map((r) => roomMapKey(r, schoolId)));
-      for (const k of keys) if (k && byKey.has(k)) byRoom.set(k, [...(byRoom.get(k) ?? []), { name: c.name, color: c.color }]);
+      for (const k of keys) if (k && byKey.has(k)) byRoom.set(k, [...(byRoom.get(k) ?? []), c.name]);
     }
     return byRoom;
   }, [classes, byKey, schoolId]);
-  const classNames = useMemo(() => new Map([...mine].map(([k, cs]) => [k, cs.map((c) => c.name)])), [mine]);
   const [showMine, setShowMine] = useState(readPref);
-  const highlights = useMemo<Highlight[]>(() => (showMine ? [...mine].map(([key, cs]) => ({ key, color: cs[0].color, name: cs.map((c) => c.name).join(' / ') })) : []), [mine, showMine]);
+  const highlights = useMemo<Highlight[]>(() => (showMine ? [...mine].map(([key, cs]) => ({ key, name: cs.map(shortClassName).join(', ') })) : []), [mine, showMine]);
 
   const entranceOptions = useMemo<FromOption[]>(() => {
     if (!data) return [];
@@ -250,11 +253,14 @@ function SchoolMap({ schoolId }: { schoolId: SchoolId }) {
       wide
       title={`${school.short} map`}
       actions={
-        school.model3d && (
-          <a className="btn btn-sm" href={school.model3d} target="_blank" rel="noopener noreferrer">
-            Walk it in 3D ↗
-          </a>
-        )
+        <span className="links">
+          <NoSignal />
+          {school.model3d && (
+            <a href={school.model3d} target="_blank" rel="noopener noreferrer">
+              Walk it in 3D
+            </a>
+          )}
+        </span>
       }
     >
       <div className="mp-shell" ref={shellRef} data-sheet={sheetOpen ? 'open' : 'peek'}>
@@ -266,8 +272,9 @@ function SchoolMap({ schoolId }: { schoolId: SchoolId }) {
           )}
           {map.error && (
             <div className="mp-center">
-              <div className="banner banner-error" role="alert">
-                {map.error}
+              <div className="mp-missing" role="alert">
+                <h2>The map didn’t load</h2>
+                <p>{map.error} Your classes and their room numbers still work.</p>
               </div>
             </div>
           )}
@@ -299,8 +306,8 @@ function SchoolMap({ schoolId }: { schoolId: SchoolId }) {
                 </div>
               )}
               {mine.size > 0 && (
-                <Chip color="var(--accent)" active={showMine} onClick={toggleMine}>
-                  My classes
+                <Chip active={showMine} onClick={toggleMine}>
+                  Your classes
                 </Chip>
               )}
             </MapCanvas>
@@ -312,9 +319,9 @@ function SchoolMap({ schoolId }: { schoolId: SchoolId }) {
             <span aria-hidden />
           </button>
           <div className="mp-panel-body">
-            {data && <RoomSearch rooms={rooms} floorNames={floorNames} classNames={classNames} label="Search rooms" onPick={(r) => pickRoom(r, true)} onFocusChange={(f) => f && setSheetOpen(true)} />}
-            {badTo && <div className="banner banner-warn">Couldn't find room “{toKey}” on the {school.short} map.</div>}
-            {badFrom && selected && <div className="banner banner-warn">Couldn't find the starting point “{fromRaw}”. Pick one below.</div>}
+            {data && <RoomSearch rooms={rooms} floorNames={floorNames} classNames={mine} label="Search rooms" onPick={(r) => pickRoom(r, true)} onFocusChange={(f) => f && setSheetOpen(true)} />}
+            {badTo && <div className="banner">Room “{toKey}” isn’t on the {school.short} map.</div>}
+            {badFrom && selected && <div className="banner">“{fromRaw}” isn’t on the map. Pick where you’re starting below.</div>}
             {data && selected && (
               <RoomPanel
                 key={selected.key}
@@ -326,7 +333,7 @@ function SchoolMap({ schoolId }: { schoolId: SchoolId }) {
                 from={from ? fromParam(from) : null}
                 pendingFrom={pendingFrom}
                 rooms={rooms}
-                classNames={classNames}
+                classNames={mine}
                 routing={routeState.loading}
                 routeError={routeState.error}
                 directions={directions}
@@ -341,20 +348,19 @@ function SchoolMap({ schoolId }: { schoolId: SchoolId }) {
             )}
             {data && !selected && (
               <div className="mp-idle">
-                <p className="muted small">Search for a room or tap one on the map to get walking directions.</p>
+                <p>Find a room or tap one on the map, and this shows you the way there.</p>
                 {mine.size > 0 && (
                   <section>
-                    <h3>My classes</h3>
+                    <h2>Your classes</h2>
                     <ul className="mp-quick">
                       {[...mine].map(([key, cs]) => {
                         const r = byKey.get(key)!;
                         return (
                           <li key={key}>
                             <button type="button" onClick={() => pickRoom(r, true)}>
-                              <Dot color={cs[0].color} />
-                              <span className="mp-quick-name">{cs.map((c) => c.name).join(' / ')}</span>
-                              <span className="muted small">
-                                {r.title} · {floorNames[r.level]}
+                              <span className="mp-quick-name">{cs.join(', ')}</span>
+                              <span className="muted">
+                                {r.title}, {floorNames[r.level]}
                               </span>
                             </button>
                           </li>
@@ -365,7 +371,7 @@ function SchoolMap({ schoolId }: { schoolId: SchoolId }) {
                 )}
                 {places.length > 0 && (
                   <section>
-                    <h3>Places</h3>
+                    <h2>Places</h2>
                     <div className="mp-places">
                       {places.map((r) => (
                         <button key={r.key} type="button" className="chip" onClick={() => pickRoom(r, true)}>
