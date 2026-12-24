@@ -1,5 +1,5 @@
 // Small shared UI primitives. Styling lives in styles.css; see the class names there.
-import { useCallback, useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { useBlocker, type BlockerFunction } from 'react-router-dom';
 
 export function Page({ title, subtitle, actions, children, wide }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode; wide?: boolean }) {
@@ -17,7 +17,7 @@ export function Page({ title, subtitle, actions, children, wide }: { title: Reac
   );
 }
 
-export function Card({ title, actions, children, className, style }: { title?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string; style?: React.CSSProperties }) {
+export function Card({ title, actions, children, className, style }: { title?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string; style?: CSSProperties }) {
   return (
     <section className={'card' + (className ? ' ' + className : '')} style={style}>
       {(title || actions) && (
@@ -46,10 +46,19 @@ export function Field({ label, hint, children, wide }: { label: ReactNode; hint?
   );
 }
 
-export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+/** The screen's answer: one giant number (or word) and the line that finishes the sentence. */
+export function Big({ n, children, size, as: Tag = 'h1' }: { n: ReactNode; children?: ReactNode; /** px at a 390px wide phone */ size?: number; as?: 'h1' | 'h2' }) {
+  return (
+    <Tag className="big" style={size ? ({ '--size': size } as CSSProperties) : undefined}>
+      <span className="big-n">{n}</span>{' '}
+      {children && <span className="big-line">{children}</span>}
+    </Tag>
+  );
+}
+
+export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty">
-      {icon && <div className="empty-icon" aria-hidden>{icon}</div>}
       <h3>{title}</h3>
       {children && <p className="muted">{children}</p>}
       {action}
@@ -57,16 +66,15 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
   );
 }
 
-export function Chip({ children, color, onClick, active, title }: { children: ReactNode; color?: string; onClick?: () => void; active?: boolean; title?: string }) {
-  const style = color ? ({ '--chip': color } as React.CSSProperties) : undefined;
+export function Chip({ children, onClick, active, title }: { children: ReactNode; onClick?: () => void; active?: boolean; title?: string }) {
   if (onClick)
     return (
-      <button type="button" className={'chip' + (active ? ' chip-active' : '')} style={style} onClick={onClick} aria-pressed={active} title={title}>
+      <button type="button" className={'chip' + (active ? ' chip-active' : '')} onClick={onClick} aria-pressed={active} title={title}>
         {children}
       </button>
     );
   return (
-    <span className="chip" style={style} title={title}>
+    <span className="chip" title={title}>
       {children}
     </span>
   );
@@ -75,7 +83,6 @@ export function Chip({ children, color, onClick, active, title }: { children: Re
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="spinner" role="status">
-      <span className="spinner-dot" aria-hidden />
       {label}
     </div>
   );
@@ -102,8 +109,8 @@ export function Modal({ open, onClose, title, children, footer }: { open: boolea
       <div className="modal-body">
         <div className="modal-head">
           <h2>{title}</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
-            ✕
+          <button type="button" className="link" onClick={onClose}>
+            Close
           </button>
         </div>
         {children}
@@ -162,9 +169,4 @@ export function useUnsavedChanges(dirty: boolean) {
 export function canGoBack(): boolean {
   const idx = (window.history.state as { idx?: unknown } | null)?.idx;
   return typeof idx === 'number' && idx > 0;
-}
-
-/** Class color dot */
-export function Dot({ color, size = 10 }: { color: string; size?: number }) {
-  return <span className="dot" style={{ background: color, width: size, height: size }} aria-hidden />;
 }

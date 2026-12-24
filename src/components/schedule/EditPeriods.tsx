@@ -40,14 +40,14 @@ export default function EditPeriods({ s, onChange, rename, ask }: EditorSectionP
               ))}
             </select>
             <Button small variant="ghost" className="ed-del" onClick={() => remove(p.id, p.name)} aria-label={`Remove ${p.name || p.id}`}>
-              ✕
+              Remove
             </Button>
           </li>
         ))}
       </ul>
       <div>
         <Button small onClick={() => onChange(addPeriod(s))}>
-          + Add period
+          Add period
         </Button>
       </div>
     </>

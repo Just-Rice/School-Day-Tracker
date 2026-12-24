@@ -6,7 +6,7 @@ import ClassIcon from '../components/classes/ClassIcon';
 import DeleteClassDialog from '../components/classes/DeleteClassDialog';
 import MeetingTimes from '../components/classes/MeetingTimes';
 import { floorName } from '../components/classes/RoomPicker';
-import { errorText, settleSoon } from '../components/classes/saving';
+import { errorText, settleSoon } from '../lib/settle';
 import { useData } from '../data/DataProvider';
 import { useNow, useSchedule } from '../hooks/useSchedule';
 import { isOverdue } from '../lib/homework';

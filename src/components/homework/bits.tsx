@@ -1,14 +1,14 @@
-// Small pieces shared by the homework pages and the Today page's HomeworkDueCard.
-import { useCallback, useId, useState, type ReactNode } from 'react';
-import type { Assignment, ClassInfo } from '../../types';
+// Small pieces shared by the homework pages.
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
+import type { Assignment } from '../../types';
 import { useData } from '../../data/DataProvider';
 import { setDone } from '../../lib/homework';
-import { Chip } from '../ui';
+import { useReceipt } from '../Receipt';
 
 /** A large, round "done" checkbox (a real checkbox underneath, so it works with the keyboard). */
-export function DoneCheck({ checked, onChange, label, color }: { checked: boolean; onChange: (done: boolean) => void; label: string; color?: string }) {
+export function DoneCheck({ checked, onChange, label }: { checked: boolean; onChange: (done: boolean) => void; label: string }) {
   return (
-    <label className="hw-check" style={color ? ({ '--hw-color': color } as React.CSSProperties) : undefined} title={checked ? 'Mark not done' : 'Mark done'}>
+    <label className="hw-check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
       <span className="hw-check-box" aria-hidden>
         <svg viewBox="0 0 16 16" width="14" height="14">
@@ -16,17 +16,6 @@ export function DoneCheck({ checked, onChange, label, color }: { checked: boolea
         </svg>
       </span>
     </label>
-  );
-}
-
-export function ClassChip({ cls }: { cls: ClassInfo }) {
-  return (
-    <Chip color={cls.color}>
-      <span className="hw-chip-text">
-        {cls.icon ? cls.icon + ' ' : ''}
-        {cls.name}
-      </span>
-    </Chip>
   );
 }
 
@@ -58,19 +47,34 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
 }
 
 /**
- * Toggles done and remembers which assignments were checked here, so lists can keep showing them
- * (checked, struck through) until the user leaves, which is what makes unchecking an undo.
+ * Checks work off and back on, with a receipt either way. Remembers what was checked here, so a
+ * list can keep showing it (checked, struck through) until the user leaves.
  */
 export function useToggleDone() {
-  const { saveAssignment } = useData();
+  const { assignments, saveAssignment } = useData();
+  const say = useReceipt();
   const [pinned, setPinned] = useState<ReadonlySet<string>>(() => new Set());
+  const latest = useRef(assignments);
+  latest.current = assignments;
   const toggle = useCallback(
-    (a: Assignment, done: boolean) => {
+    async (a: Assignment, done: boolean) => {
       if (done) setPinned((prev) => new Set(prev).add(a.id));
-      // a failed save shows in the app's error banner
-      saveAssignment(setDone(a, done)).catch(() => undefined);
+      // only its status goes back and forth, whatever else has changed in the meantime
+      const put = (v: boolean) => {
+        const now = latest.current.find((x) => x.id === a.id) ?? a;
+        return saveAssignment(v === (a.status === 'done') ? { ...now, status: a.status, completedAt: a.completedAt } : setDone(now, v));
+      };
+      try {
+        await put(done);
+      } catch {
+        return; // the bar says it didn't save
+      }
+      const title = a.title.trim() || 'Untitled';
+      const on = { title: `${title} is done`, detail: a.estimatedMinutes ? `${a.estimatedMinutes} minutes off your list` : 'Off your list' };
+      const off = { title: `${title} is back`, detail: a.estimatedMinutes ? `${a.estimatedMinutes} minutes back on your list` : 'Back on your list' };
+      say({ ...(done ? on : off), undo: () => put(!done), redo: () => put(done), undone: done ? off : on });
     },
-    [saveAssignment],
+    [saveAssignment, say],
   );
   const unpinAll = useCallback(() => setPinned(new Set()), []);
   return { pinned, toggle, unpinAll };

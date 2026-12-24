@@ -27,7 +27,7 @@ import IconPicker from './IconPicker';
 import RoomPicker from './RoomPicker';
 import { AltRoomsEditor, CustomFieldsEditor, LinksEditor } from './RowEditors';
 import { meetingLine } from './MeetingTimes';
-import { errorText, settleSoon } from './saving';
+import { errorText, settleSoon } from '../../lib/settle';
 
 const splitList = (s: string) => s.split(/[,;\s]+/).filter(Boolean);
 

@@ -7,7 +7,9 @@ import SubtasksEditor from '../components/homework/SubtasksEditor';
 import { FieldGroup, Segmented } from '../components/homework/bits';
 import { useData } from '../data/DataProvider';
 import { classesOnDay, useNow, useSchedule } from '../hooks/useSchedule';
-import { addDays, formatDate, formatTime, todayISO } from '../lib/dates';
+import { useReceipt } from '../components/Receipt';
+import { errorText } from '../lib/settle';
+import { addDays, dayWord, formatDate, formatTime, todayISO } from '../lib/dates';
 import { isISODate } from '../lib/schedule';
 import {
   ASSIGNMENT_TYPES,
@@ -66,7 +68,8 @@ function AssignmentEditor({ id }: { id?: string }) {
   const [newLink, setNewLink] = useState<LinkItem>({ label: '', url: '' });
   const [newStep, setNewStep] = useState('');
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const say = useReceipt();
   const [titleError, setTitleError] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const dirty =
@@ -92,11 +95,10 @@ function AssignmentEditor({ id }: { id?: string }) {
 
   if (!draft || !initial) {
     return (
-      <Page title="Assignment not found">
+      <Page title="Homework not found">
         <Card>
           <EmptyState
-            icon="🔎"
-            title="This assignment isn't here"
+            title="This one isn’t here"
             action={
               <Link className="btn btn-primary" to="/homework">
                 Back to homework
@@ -143,23 +145,42 @@ function AssignmentEditor({ id }: { id?: string }) {
       subtasks: next.subtasks.map((s) => ({ ...s, text: s.text.trim() })).filter((s) => s.text),
     });
     setSaving(true);
+    setSaveError(null);
     try {
       await saveAssignment(out);
+      say({
+        title: isNew ? `${out.title} is on the list` : `${out.title} is saved`,
+        detail: `Due ${dayWord(out.dueDate, today)}`,
+        undo: () => (live ? saveAssignment(live) : deleteAssignment(out.id)),
+        redo: () => saveAssignment(out),
+        undone: live ? { title: `${live.title || 'Untitled'} is back to how it was` } : { title: `${out.title} is off the list` },
+      });
       unsaved.allowLeave();
       goBack();
-    } catch {
+    } catch (e) {
+      setSaveError(errorText(e));
       setSaving(false);
     }
   }
 
   async function remove() {
-    setConfirmDelete(false);
+    const gone = assignments.find((a) => a.id === initial!.id) ?? initial!;
     setSaving(true);
+    setSaveError(null);
     try {
-      await deleteAssignment(initial!.id);
+      await deleteAssignment(gone.id);
+      const title = gone.title || 'Untitled';
+      say({
+        title: `${title} is deleted`,
+        detail: gone.estimatedMinutes && gone.status !== 'done' ? `${gone.estimatedMinutes} minutes off your list` : undefined,
+        undo: () => saveAssignment(gone),
+        redo: () => deleteAssignment(gone.id),
+        undone: { title: `${title} is back` },
+      });
       unsaved.allowLeave();
       goBack();
-    } catch {
+    } catch (e) {
+      setSaveError(errorText(e));
       setSaving(false);
     }
   }
@@ -172,7 +193,7 @@ function AssignmentEditor({ id }: { id?: string }) {
 
   return (
     <Page
-      title={isNew ? 'New assignment' : 'Edit assignment'}
+      title={isNew ? 'New homework' : 'Homework'}
       subtitle={cls ? cls.name : undefined}
       actions={
         <Button type="submit" form="hw-edit-form" variant="primary" disabled={saving}>
@@ -219,7 +240,6 @@ function AssignmentEditor({ id }: { id?: string }) {
                 <option value="">No class</option>
                 {classOptions.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.icon ? c.icon + ' ' : ''}
                     {c.name}
                     {c.archived ? ' (archived)' : ''}
                   </option>
@@ -240,8 +260,8 @@ function AssignmentEditor({ id }: { id?: string }) {
             <FieldGroup label="Type" wide>
               <div className="hw-chips">
                 {ASSIGNMENT_TYPES.map((t) => (
-                  <Chip key={t.id} active={draft.type === t.id} onClick={() => set({ type: t.id })} color="var(--accent)">
-                    <span aria-hidden>{t.emoji}</span> {t.label}
+                  <Chip key={t.id} active={draft.type === t.id} onClick={() => set({ type: t.id })}>
+                    {t.label}
                   </Chip>
                 ))}
               </div>
@@ -264,25 +284,23 @@ function AssignmentEditor({ id }: { id?: string }) {
                     key={q.label}
                     type="button"
                     className={'chip hw-quick-chip' + (q.date && q.date === due ? ' chip-active' : '')}
-                    style={{ '--chip': 'var(--accent)' } as React.CSSProperties}
                     aria-pressed={!!q.date && q.date === due}
                     disabled={!q.date}
                     title={q.label === 'Next class' && !q.date ? (classId ? 'No meeting found in the next 3 weeks' : 'Pick a class first') : undefined}
                     onClick={() => q.date && setPickedDue(q.date)}
                   >
                     {q.label}
-                    {q.hint && <span className="hw-chip-hint"> · {q.hint}</span>}
+                    {q.hint && `, ${q.hint}`}
                   </button>
                 ))}
                 {classStart && (
                   <button
                     type="button"
                     className={'chip hw-quick-chip' + (draft.dueTime === classStart ? ' chip-active' : '')}
-                    style={{ '--chip': 'var(--accent)' } as React.CSSProperties}
                     aria-pressed={draft.dueTime === classStart}
                     onClick={() => set({ dueTime: classStart })}
                   >
-                    Start of class · {formatTime(classStart, profile.clock)}
+                    Start of class, {formatTime(classStart, profile.clock)}
                   </button>
                 )}
                 {draft.dueTime && (
@@ -321,9 +339,14 @@ function AssignmentEditor({ id }: { id?: string }) {
           </div>
         </Card>
 
+        {saveError && (
+          <p className="form-error" role="alert">
+            That didn’t save. {saveError} Everything you typed is still here.
+          </p>
+        )}
         <div className="hw-form-actions">
           {!isNew && (
-            <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={saving}>
+            <Button variant="danger" onClick={remove} disabled={saving}>
               Delete
             </Button>
           )}
@@ -332,26 +355,10 @@ function AssignmentEditor({ id }: { id?: string }) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? 'Saving…' : isNew ? 'Add assignment' : 'Save'}
+            {saving ? 'Saving…' : isNew ? 'Add homework' : 'Save'}
           </Button>
         </div>
       </form>
-
-      <Modal
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        title="Delete this assignment?"
-        footer={
-          <>
-            <Button onClick={() => setConfirmDelete(false)}>Cancel</Button>
-            <Button variant="danger" onClick={remove}>
-              Delete
-            </Button>
-          </>
-        }
-      >
-        <p>“{initial.title || 'Untitled'}” will be deleted. This can't be undone.</p>
-      </Modal>
 
       <Modal
         open={unsaved.blocked}

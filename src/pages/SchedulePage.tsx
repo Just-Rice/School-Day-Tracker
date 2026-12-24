@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import type { SchoolSchedule } from '../types';
-import { Button, Card, Chip, Page, Spinner } from '../components/ui';
+import { Link } from 'react-router-dom';
+import { Button, Card, Page, Spinner } from '../components/ui';
 import BellView from '../components/schedule/BellView';
 import CalendarView from '../components/schedule/CalendarView';
 import DayOverridesCard from '../components/schedule/DayOverridesCard';
 import ScheduleEditor from '../components/schedule/ScheduleEditor';
-import { DayChips } from '../components/schedule/bits';
+import RotationTable from '../components/schedule/RotationTable';
 import { NO_RENAMES, prepareForSave, renameInClass, renameInOverrides, renamesBack } from '../components/schedule/editorOps';
 import { useConfirm } from '../components/schedule/useConfirm';
 import { useData } from '../data/DataProvider';
 import { clean } from '../data/store';
 import { activeCustomSchedule, useNow, useSchedule } from '../hooks/useSchedule';
+import { dayText } from '../lib/bells';
 import { formatDate, todayISO } from '../lib/dates';
 import { formatTimeRange, isISODate } from '../lib/schedule';
 import { loadSchoolSchedule, SCHOOLS } from '../schools';
@@ -122,9 +124,7 @@ export default function SchedulePage() {
             <Spinner label="Loading the bell schedule…" />
           ) : (
             <div className="stack">
-              <div className="banner banner-warn" role="alert">
-                {error ?? 'There is no bell schedule yet.'}
-              </div>
+              <p role="alert">{error ?? 'There is no bell schedule yet.'}</p>
               <p>Start from a blank template (seven periods, Monday to Friday) and change the times, periods and calendar to match your school.</p>
               <div>
                 <Button variant="primary" onClick={fromTemplate} disabled={busy}>
@@ -140,16 +140,16 @@ export default function SchedulePage() {
     );
   }
 
+  // the grid only says something when days differ: per-day bell times or A/B-day classes
+  const rotates =
+    schedule.cycle.mode === 'rotation' &&
+    schedule.cycle.days.length > 1 &&
+    (Object.keys(schedule.bells[0]?.days ?? {}).some((k) => k !== '*') || classes.some((c) => !c.archived && (c.days?.length || c.altRooms?.length)));
   const src = schedule.source;
   const subtitle = (
     <>
-      {school.short === 'Other' ? 'Your school' : school.short} · {schedule.schoolYear || 'School year'}
-      {isCustom && (
-        <>
-          {' '}
-          <Chip color="var(--accent)">Customized</Chip>
-        </>
-      )}
+      {school.short === 'Other' ? 'Your school' : school.short}, {schedule.schoolYear || 'this school year'}
+      {isCustom && '. Your own copy.'}
     </>
   );
 
@@ -204,28 +204,29 @@ export default function SchedulePage() {
     >
       {problem && <p className="banner banner-error">{problem}</p>}
       {!isCustom && profile.schoolId === 'other' && (
-        <div className="banner banner-info" role="note">
+        <div className="banner" role="note">
           This is a generic template. Use <strong>Customize</strong> to set your school’s periods, bell times and calendar.
         </div>
       )}
       {src && !src.verified && !isCustom && profile.schoolId !== 'other' && (
-        <div className="banner banner-warn" role="note">
+        <div className="banner" role="note">
           These times haven’t been checked against an official {school.short} schedule yet. Double-check them with your school
           {src.urls.length ? ' (sources below)' : ''}, and use <strong>Customize</strong> to fix anything that’s off.
         </div>
       )}
-      <Card className="sched-today">
-        <span className="now-label">Today · {formatDate(today)}</span>
-        <span className="row">
-          <DayChips day={todayInfo} schedule={schedule} />
-          {todayInfo.isSchoolDay && todayInfo.slots.length > 0 && (
-            <span className="muted small">{formatTimeRange(todayInfo.slots[0].start, todayInfo.slots.reduce((a, x) => (x.end > a ? x.end : a), todayInfo.slots[0].end), profile.clock)}</span>
-          )}
-        </span>
-      </Card>
+      <p>
+        Today: {dayText(todayInfo, schedule)}
+        {todayInfo.isSchoolDay && todayInfo.slots.length > 0 && `, ${formatTimeRange(todayInfo.slots[0].start, todayInfo.slots.reduce((a, x) => (x.end > a ? x.end : a), todayInfo.slots[0].end), profile.clock)}`}.{' '}
+        <Link to="/bells">Change today’s bells</Link>
+      </p>
       <Card title="Bell schedules" className="sched-cards">
         <BellView schedule={schedule} clock={profile.clock} todayBellId={todayInfo.bell?.id} todayCycleId={todayInfo.cycleDay?.id} />
       </Card>
+      {rotates && (
+        <Card title={`Your classes over ${schedule.cycle.days.length} days`} className="sched-cards">
+          <RotationTable schedule={schedule} classes={classes} clock={profile.clock} todayCycleId={todayInfo.cycleDay?.id} caption="Classes by cycle day" />
+        </Card>
+      )}
       <DayOverridesCard schedule={schedule} today={today} />
       <Card title="Calendar" className="sched-cards">
         <CalendarView schedule={schedule} today={today} />
@@ -246,7 +247,7 @@ export default function SchedulePage() {
               <SourceLinks urls={src.urls} />
             </div>
           )}
-          {src?.retrieved && isISODate(src.retrieved) && <p className="muted small" style={{ margin: 0 }}>Checked {formatDate(src.retrieved)}{src.verified ? ' · verified' : ' · not verified'}</p>}
+          {src?.retrieved && isISODate(src.retrieved) && <p className="muted small" style={{ margin: 0 }}>Checked {formatDate(src.retrieved)}{src.verified ? ', verified' : ', not verified'}</p>}
           {isCustom && (
             <div>
               <Button variant="danger" small onClick={reset}>

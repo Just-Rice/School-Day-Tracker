@@ -35,6 +35,8 @@ export interface DataStore {
   /** like saveClass */
   saveAssignment(a: Assignment, changed?: readonly string[]): Promise<void>;
   deleteAssignment(id: string): Promise<void>;
+  /** how many changes made on this device haven't reached the account yet (stores that sync) */
+  subscribePending?(cb: (n: number) => void): Unsubscribe;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));

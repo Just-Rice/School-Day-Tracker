@@ -87,7 +87,7 @@ export default function ScheduleEditor({ initial, today, ask, onSave, onCancel }
   return (
     <div className="editor stack">
       {bar}
-      <div className={'banner ' + (problems.length ? 'banner-warn' : 'banner-info')} role="status">
+      <div className={'banner ' + (problems.length ? 'banner-error' : '')} role="status">
         {problems.length === 0 ? (
           'No problems found.'
         ) : (

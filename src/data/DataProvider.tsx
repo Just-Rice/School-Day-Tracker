@@ -14,6 +14,16 @@ function cleanOverrides(o: unknown): Record<string, DayOverride> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v))) as Record<string, DayOverride>;
 }
 
+export interface FailedSave {
+  /** 'Problem set 7.3 didn’t save' */
+  title: string;
+  /** why */
+  message: string;
+  /** does the same save again; missing when the failure came in long after the change */
+  retry?: () => Promise<void>;
+  dismiss(): void;
+}
+
 export interface DataState {
   store: DataStore;
   /** always complete: stored fields over DEFAULT_PROFILE */
@@ -24,6 +34,10 @@ export interface DataState {
   loading: boolean;
   /** a sync problem: a subscription that failed (until it works again) or a failed save (until a later save works) */
   error: string | null;
+  /** the last save that failed, until it or a later one works */
+  failed: FailedSave | null;
+  /** changes on this device that the account doesn't have yet (always 0 without an account) */
+  pending: number;
   saveProfile(p: Partial<Profile>): Promise<void>;
   saveClass(c: ClassInfo): Promise<void>;
   deleteClass(id: string): Promise<void>;
@@ -61,12 +75,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // listeners don't recover), so they're all subscribed again (`attempt`) on Try again and when
   // the app comes back to the foreground or online; the error goes once all three deliver again.
   // A failed save's error goes once a later save works.
-  type Failure = { from: DataStore; message: string } | null;
+  type Failure = { from: DataStore; message: string; title?: string; retry?: () => Promise<void> } | null;
   const [listenFailure, setListenFailure] = useState<Failure>(null);
   const [saveFailure, setSaveFailure] = useState<Failure>(null);
   const [attempt, setAttempt] = useState(0);
   const listenError = listenFailure?.from === store ? listenFailure.message : null;
   const saveError = saveFailure?.from === store ? saveFailure.message : null;
+  const failed = useMemo<FailedSave | null>(
+    () =>
+      saveFailure?.from === store
+        ? { title: saveFailure.title ?? 'A change didn’t save', message: saveFailure.message, retry: saveFailure.retry, dismiss: () => setSaveFailure(null) }
+        : null,
+    [saveFailure, store],
+  );
+
+  const [pendingSnap, setPending] = useState<Snap<number>>(null);
+  const pending = pendingSnap?.from === store ? pendingSnap.v : 0;
+  useEffect(() => store.subscribePending?.((v) => setPending({ from: store, v })), [store]);
 
   useEffect(() => {
     let live = true;
@@ -119,16 +144,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const wrap = useCallback(
-    <A extends unknown[]>(fn: (...a: A) => Promise<void>) =>
-      async (...a: A) => {
+    <A extends unknown[]>(fn: (...a: A) => Promise<void>, title: (...a: A) => string) => {
+      const run = async (...a: A) => {
+        // named now: after a delete the name is gone
+        const t = title(...a);
         try {
           await fn(...a);
         } catch (e) {
-          setSaveFailure({ from: store, message: (e as Error).message });
+          setSaveFailure({ from: store, message: (e as Error).message, title: t, retry: () => run(...a) });
           throw e;
         }
         setSaveFailure(null);
-      },
+      };
+      return run;
+    },
     [store],
   );
 
@@ -143,30 +172,48 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const latest = useRef({ profile: fullProfile, classes: allClasses, assignments: allAssignments });
   latest.current = { profile: fullProfile, classes: allClasses, assignments: allAssignments };
 
-  const value = useMemo<DataState>(
-    () => ({
+  const value = useMemo<DataState>(() => {
+    const named = (list: { id: string; name?: string; title?: string }[], id: string, fallback: string) => {
+      const x = list.find((y) => y.id === id);
+      return x?.name || x?.title || fallback;
+    };
+    return {
       store,
       profile: fullProfile,
       classes: allClasses,
       assignments: allAssignments,
       loading,
       error: listenError ?? saveError,
-      saveProfile: wrap((p: Partial<Profile>) =>
-        p.dayOverrides ? store.saveProfile(p, changedDates(latest.current.profile.dayOverrides, p.dayOverrides)) : store.saveProfile(p),
+      failed,
+      pending,
+      saveProfile: wrap(
+        (p: Partial<Profile>) => (p.dayOverrides ? store.saveProfile(p, changedDates(latest.current.profile.dayOverrides, p.dayOverrides)) : store.saveProfile(p)),
+        (p) => (p.dayOverrides ? 'The bell change didn’t save' : 'Your settings didn’t save'),
       ),
-      saveClass: wrap((c: ClassInfo) => {
-        const next = { ...c, updatedAt: Date.now() };
-        return store.saveClass(next, changedFields(latest.current.classes.find((x) => x.id === c.id), next));
-      }),
-      deleteClass: wrap((id: string) => store.deleteClass(id)),
-      saveAssignment: wrap((a: Assignment) => {
-        const next = { ...a, updatedAt: Date.now() };
-        return store.saveAssignment(next, changedFields(latest.current.assignments.find((x) => x.id === a.id), next));
-      }),
-      deleteAssignment: wrap((id: string) => store.deleteAssignment(id)),
-    }),
-    [store, fullProfile, allClasses, allAssignments, loading, listenError, saveError, wrap],
-  );
+      saveClass: wrap(
+        (c: ClassInfo) => {
+          const next = { ...c, updatedAt: Date.now() };
+          return store.saveClass(next, changedFields(latest.current.classes.find((x) => x.id === c.id), next));
+        },
+        (c) => `${c.name || 'Your class'} didn’t save`,
+      ),
+      deleteClass: wrap(
+        (id: string) => store.deleteClass(id),
+        (id) => `${named(latest.current.classes, id, 'The class')} wasn’t deleted`,
+      ),
+      saveAssignment: wrap(
+        (a: Assignment) => {
+          const next = { ...a, updatedAt: Date.now() };
+          return store.saveAssignment(next, changedFields(latest.current.assignments.find((x) => x.id === a.id), next));
+        },
+        (a) => `${a.title || 'Your homework'} didn’t save`,
+      ),
+      deleteAssignment: wrap(
+        (id: string) => store.deleteAssignment(id),
+        (id) => `${named(latest.current.assignments, id, 'The homework')} wasn’t deleted`,
+      ),
+    };
+  }, [store, fullProfile, allClasses, allAssignments, loading, listenError, saveError, failed, pending, wrap]);
 
   // Nothing could be loaded (e.g. a new device and the sync server refuses): say so and offer a
   // way out, instead of the pages' loading spinner forever.

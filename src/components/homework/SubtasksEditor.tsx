@@ -66,13 +66,13 @@ export default function SubtasksEditor({
             />
             <span className="hw-icon-btns">
               <Button small variant="ghost" onClick={() => onChange(moveItem(value, i, -1))} disabled={i === 0} aria-label={`Move step ${i + 1} up`}>
-                ↑
+                Up
               </Button>
               <Button small variant="ghost" onClick={() => onChange(moveItem(value, i, 1))} disabled={i === value.length - 1} aria-label={`Move step ${i + 1} down`}>
-                ↓
+                Down
               </Button>
               <Button small variant="ghost" onClick={() => onChange(value.filter((x) => x.id !== s.id))} aria-label={`Remove step ${i + 1}`}>
-                ✕
+                Remove
               </Button>
             </span>
           </li>

@@ -68,6 +68,31 @@ export function formatTime(t: ClockTime, clock: '12h' | '24h' = '12h'): string {
   return `${h12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
+/** '7:40' on a 12-hour clock, '07:40' on a 24-hour one: for bells, where the half of the day is plain */
+export function bellTime(t: ClockTime, clock: '12h' | '24h' = '12h'): string {
+  return clock === '24h' ? t : formatTime(t, '12h').slice(0, -3);
+}
+
+/** '1:45' for 105 minutes */
+export function hoursMinutes(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  return `${Math.floor(m / 60)}:${pad(m % 60)}`;
+}
+
+/** 'Tuesday' */
+export function weekdayName(s: ISODate): string {
+  return parseISODate(s).toLocaleDateString(undefined, { weekday: 'long' });
+}
+
+/** 'today', 'tomorrow', 'Monday' within a week, else 'January 4': for the middle of a sentence */
+export function dayWord(s: ISODate, today: ISODate): string {
+  const n = daysBetween(today, s);
+  if (n === 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  if (n > 1 && n < 7) return weekdayName(s);
+  return formatDate(s, { long: true, weekday: false });
+}
+
 /** 'Mon, Oct 6' (or with year when it isn't this year) */
 export function formatDate(s: ISODate, opts: { long?: boolean; weekday?: boolean } = {}): string {
   const d = parseISODate(s);

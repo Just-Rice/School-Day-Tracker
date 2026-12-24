@@ -1,109 +1,112 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import type { AssignmentType, ClassInfo, DayInfo, ISODate } from '../../types';
+import type { ClassInfo, DayInfo, ISODate } from '../../types';
 import { useData } from '../../data/DataProvider';
-import { ASSIGNMENT_TYPES, defaultDueDate, emptyAssignment, isAssignmentType, nextMeetingDate, relativeDue } from '../../lib/homework';
+import { dayWord } from '../../lib/dates';
+import { emptyAssignment, nextMeetingDate } from '../../lib/homework';
+import { parseQuickAdd } from '../../lib/quickAdd';
+import { useReceipt } from '../Receipt';
 import { Button } from '../ui';
 
-/**
- * One-line add: type a title and press Enter. The due date follows the chosen class's next
- * meeting (or tomorrow) until the user picks a date themselves.
- */
-export default function QuickAdd({ classes, today, getDay, initialClassId }: { classes: ClassInfo[]; today: ISODate; getDay: (d: ISODate) => DayInfo; initialClassId?: string }) {
-  const { saveAssignment } = useData();
-  const active = useMemo(() => classes.filter((c) => !c.archived), [classes]);
-  const [title, setTitle] = useState('');
-  const [classId, setClassId] = useState(() => (initialClassId && active.some((c) => c.id === initialClassId) ? initialClassId : ''));
-  const [type, setType] = useState<AssignmentType>('homework');
-  const [pickedDue, setPickedDue] = useState<ISODate | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [added, setAdded] = useState<string | null>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
+interface Props {
+  classes: ClassInfo[];
+  today: ISODate;
+  getDay: (d: ISODate) => DayInfo;
+  /** the class the list is filtered to, used when the line doesn't name one */
+  classId?: string;
+}
 
-  const meeting = useMemo(() => (classId ? nextMeetingDate(classId, today, getDay, classes) : null), [classId, today, getDay, classes]);
-  const autoDue = useMemo(() => defaultDueDate(classId, today, getDay, classes), [classId, today, getDay, classes]);
-  const due = pickedDue ?? autoDue;
+/**
+ * One line: "Math worksheet, Wednesday". What it understood (class, date, time) shows underneath
+ * as you type and can be corrected before Add.
+ */
+export default function QuickAdd({ classes, today, getDay, classId: within }: Props) {
+  const { saveAssignment, deleteAssignment } = useData();
+  const say = useReceipt();
+  const active = useMemo(() => classes.filter((c) => !c.archived), [classes]);
+  const [text, setText] = useState('');
+  // corrections made by hand; they win over what the line says
+  const [fix, setFix] = useState<{ classId?: string | null; dueDate?: ISODate; minutes?: string }>({});
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  const read = useMemo(() => parseQuickAdd(text, classes, today, getDay), [text, classes, today, getDay]);
+  const inList = within && active.some((c) => c.id === within) ? within : null;
+  const classId = fix.classId !== undefined ? fix.classId : (read.classId ?? inList);
+  const meeting = classId ? nextMeetingDate(classId, today, getDay, classes) : null;
+  const due = fix.dueDate ?? (read.dated ? read.dueDate : (meeting ?? read.dueDate));
+  const minutes = fix.minutes ?? (read.minutes ? String(read.minutes) : '');
   const cls = active.find((c) => c.id === classId);
+  const ready = !!read.title && !busy;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const t = title.trim();
-    if (!t || busy) return;
+    if (!ready) return;
+    const n = Math.round(Number(minutes));
+    const a = emptyAssignment({ title: read.title, classId, type: read.type, dueDate: due, ...(n > 0 && { estimatedMinutes: n }) });
     setBusy(true);
     try {
-      await saveAssignment(emptyAssignment({ title: t, classId: classId || null, type, dueDate: due }));
-      setTitle('');
-      setPickedDue(null);
-      setAdded(t);
+      await saveAssignment(a);
+      setText('');
+      setFix({});
+      say({
+        title: `${a.title} is on the list`,
+        detail: `${cls ? `${cls.name}, d` : 'D'}ue ${dayWord(due, today)}`,
+        undo: () => deleteAssignment(a.id),
+        redo: () => saveAssignment(a),
+        undone: { title: `${a.title} is off the list` },
+      });
     } catch {
-      // the app shows the error banner
+      // the line stays as typed; the bar says why it didn't save
     } finally {
       setBusy(false);
-      titleRef.current?.focus();
+      input.current?.focus();
     }
   }
 
-  const hint = due === meeting && cls ? `Due ${relativeDue(due, today)}, next ${cls.name} class` : `Due ${relativeDue(due, today)}`;
-
   return (
-    <form className="card hw-quick" onSubmit={submit} aria-label="Quick add homework">
-      <div className="hw-quick-title">
-        <label htmlFor="hw-quick-title" className="sr-only">
-          New assignment title
-        </label>
-        <input
-          id="hw-quick-title"
-          ref={titleRef}
-          value={title}
-          onChange={(e) => {
-            setTitle(e.target.value);
-            setAdded(null);
-          }}
-          placeholder="Add homework…"
-          autoComplete="off"
-          enterKeyHint="done"
-          maxLength={200}
-        />
-        <Button type="submit" variant="primary" disabled={!title.trim() || busy}>
-          Add
-        </Button>
-      </div>
-      <div className="hw-quick-opts">
-        <label className="hw-quick-opt">
-          <span className="sr-only">Class</span>
-          <select
-            value={classId}
-            onChange={(e) => {
-              setClassId(e.target.value);
-              setPickedDue(null);
-            }}
-          >
-            <option value="">No class</option>
-            {active.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.icon ? c.icon + ' ' : ''}
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="hw-quick-opt">
-          <span className="sr-only">Type</span>
-          <select value={type} onChange={(e) => isAssignmentType(e.target.value) && setType(e.target.value)}>
-            {ASSIGNMENT_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.emoji} {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="hw-quick-opt">
-          <span className="sr-only">Due date</span>
-          <input type="date" value={due} onChange={(e) => setPickedDue(e.target.value || null)} required />
-        </label>
-      </div>
-      <p className="hw-quick-hint muted small" aria-live="polite">
-        {added ? <>Added “{added}”.</> : hint}
-      </p>
+    <form className="hw-quick" onSubmit={submit} aria-label="Add homework">
+      <label className="sr-only" htmlFor="hw-quick-title">
+        Add homework
+      </label>
+      <input
+        id="hw-quick-title"
+        ref={input}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (!e.target.value.trim()) setFix({});
+        }}
+        placeholder="Add: math worksheet, Wednesday"
+        autoComplete="off"
+        enterKeyHint="done"
+        maxLength={200}
+      />
+      {text.trim() && (
+        <div className="hw-quick-read">
+          <label className="field hw-quick-class">
+            <span className="field-label">Class</span>
+            <select value={classId ?? ''} onChange={(e) => setFix((f) => ({ ...f, classId: e.target.value || null }))}>
+              <option value="">No class</option>
+              {active.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">Due {dayWord(due, today)}</span>
+            <input type="date" value={due} onChange={(e) => setFix((f) => ({ ...f, dueDate: e.target.value || undefined }))} required />
+          </label>
+          <label className="field">
+            <span className="field-label">Minutes</span>
+            <input type="number" inputMode="numeric" min={0} max={1440} step={5} value={minutes} placeholder="None" onChange={(e) => setFix((f) => ({ ...f, minutes: e.target.value }))} />
+          </label>
+          <Button type="submit" variant="primary" className="btn-big" disabled={!ready}>
+            {read.title ? `Add ${read.title}` : 'Type what it is'}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

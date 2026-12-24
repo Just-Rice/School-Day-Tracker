@@ -1,18 +1,20 @@
 import { useEffect, type MouseEvent } from 'react';
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { useData } from '../data/DataProvider';
 import { SCHOOLS } from '../schools';
 import { Spinner } from './ui';
+import { ReceiptBar } from './Receipt';
+import { useSyncLine } from './Signal';
+import { paintStatusBar } from './useTakeover';
 import ImportLocalDataBanner from './account/ImportLocalDataBanner';
 
+/** Four tabs that never move. Every other screen belongs to one of them. */
 const NAV = [
-  { to: '/', label: 'Today', icon: '◷', end: true },
-  { to: '/week', label: 'Week', icon: '▦' },
-  { to: '/classes', label: 'Classes', icon: '◫' },
-  { to: '/homework', label: 'Homework', icon: '✓' },
-  { to: '/map', label: 'Map', icon: '⌖' },
-  { to: '/settings', label: 'Settings', icon: '⚙' },
+  { to: '/', label: 'Today', section: /^\/($|bells|signal|settings)/ },
+  { to: '/week', label: 'Week', section: /^\/(week|schedule|classes)/ },
+  { to: '/homework', label: 'Homework', section: /^\/homework/ },
+  { to: '/map', label: 'Map', section: /^\/map/ },
 ];
 
 /**
@@ -32,13 +34,18 @@ export function useAppearance() {
     if (profile.theme === 'system') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', profile.theme);
     root.style.setProperty('--school', SCHOOLS[profile.schoolId]?.color ?? '#1f45a8');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', SCHOOLS[profile.schoolId]?.color ?? '#1f45a8');
+    paintStatusBar();
+    if (profile.theme !== 'system' || typeof matchMedia === 'undefined') return;
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    dark.addEventListener?.('change', paintStatusBar);
+    return () => dark.removeEventListener?.('change', paintStatusBar);
   }, [profile.theme, profile.schoolId]);
 }
 
 export default function Layout() {
   const { user, loading: authLoading, firebaseEnabled } = useAuth();
-  const { profile, loading, error } = useData();
+  const { profile, loading, error, failed } = useData();
+  const sync = useSyncLine();
   const loc = useLocation();
   useAppearance();
 
@@ -49,43 +56,30 @@ export default function Layout() {
       </div>
     );
   }
+  // a save that failed is the receipt bar's to tell, with Try again
+  const notLoading = error && error !== failed?.message;
   // the whole link, query included (a shared #/map?to=214), for onboarding to come back to
   if (!profile.onboarded) return <Navigate to="/welcome" replace state={{ from: loc.pathname + loc.search }} />;
 
-  const school = SCHOOLS[profile.schoolId];
   return (
     <div className="app">
       <a className="skip" href="#main" onClick={skipToMain}>
         Skip to content
       </a>
-      <nav className="sidebar" aria-label="Main">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden>
-            {school.short.slice(0, 3)}
-          </span>
-          <span className="brand-text">
-            <strong>School Day</strong>
-            <small>{school.short === 'Other' ? 'Tracker' : school.short}</small>
-          </span>
-        </div>
+      <nav className="nav" aria-label="Main">
         <ul>
           {NAV.map((n) => (
             <li key={n.to}>
-              <NavLink to={n.to} end={n.end} className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
-                <span className="nav-icon" aria-hidden>
-                  {n.icon}
-                </span>
-                <span className="nav-label">{n.label}</span>
-              </NavLink>
+              <Link to={n.to} className={'nav-link' + (n.section.test(loc.pathname) ? ' active' : '')} aria-current={loc.pathname === n.to ? 'page' : n.section.test(loc.pathname) ? 'true' : undefined}>
+                {n.label}
+              </Link>
             </li>
           ))}
         </ul>
-        <div className="sidebar-foot muted">
-          {user ? <>Synced · {user.email ?? user.displayName}</> : firebaseEnabled ? <NavLink to="/login">Sign in to sync</NavLink> : 'Saved on this device'}
-        </div>
+        <div className="nav-foot">{user || !firebaseEnabled ? <Link to="/signal">{sync}</Link> : <Link to="/login">Sign in to sync</Link>}</div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
-        {error && (
+        {notLoading && (
           <div className="banner banner-error" role="alert">
             {error}
           </div>
@@ -93,6 +87,7 @@ export default function Layout() {
         <ImportLocalDataBanner />
         <Outlet />
       </main>
+      <ReceiptBar />
     </div>
   );
 }

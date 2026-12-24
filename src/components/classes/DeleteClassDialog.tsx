@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ClassInfo } from '../../types';
 import { useData } from '../../data/DataProvider';
 import { Button, Modal } from '../ui';
-import { errorText, settleSoon } from './saving';
+import { errorText, settleSoon } from '../../lib/settle';
 
 /**
  * "Delete <name>?" If the class has assignments, the user chooses between deleting them too

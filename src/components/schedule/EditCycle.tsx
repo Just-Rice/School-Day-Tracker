@@ -46,10 +46,10 @@ export default function EditCycle({ s, onChange, rename, ask }: EditorSectionPro
             {!weekday && (
               <span className="ed-btns">
                 <Button small variant="ghost" disabled={i === 0} onClick={() => onChange({ ...s, cycle: { ...s.cycle, days: moveItem(s.cycle.days, i, -1) } })} aria-label={`Move ${d.name} earlier`}>
-                  ↑
+                  Up
                 </Button>
                 <Button small variant="ghost" disabled={i === s.cycle.days.length - 1} onClick={() => onChange({ ...s, cycle: { ...s.cycle, days: moveItem(s.cycle.days, i, 1) } })} aria-label={`Move ${d.name} later`}>
-                  ↓
+                  Down
                 </Button>
                 <Button
                   small
@@ -65,7 +65,7 @@ export default function EditCycle({ s, onChange, rename, ask }: EditorSectionPro
                   }
                   aria-label={`Remove ${d.name || d.id}`}
                 >
-                  ✕
+                  Remove
                 </Button>
               </span>
             )}
@@ -75,7 +75,7 @@ export default function EditCycle({ s, onChange, rename, ask }: EditorSectionPro
       {!weekday && (
         <div>
           <Button small onClick={() => onChange(addCycleDay(s))}>
-            + Add cycle day
+            Add cycle day
           </Button>
         </div>
       )}

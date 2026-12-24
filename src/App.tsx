@@ -3,7 +3,10 @@ import { AuthProvider } from './auth/AuthProvider';
 import { DataProvider } from './data/DataProvider';
 import Layout from './components/Layout';
 import PageError from './components/PageError';
+import { ReceiptProvider } from './components/Receipt';
 import TodayPage from './pages/TodayPage';
+import BellsPage from './pages/BellsPage';
+import SignalPage from './pages/SignalPage';
 import WeekPage from './pages/WeekPage';
 import SchedulePage from './pages/SchedulePage';
 import ClassesPage from './pages/ClassesPage';
@@ -28,6 +31,8 @@ const router = createHashRouter(
         {/* a page that crashes shows an error in its place, with the nav still there */}
         <Route errorElement={<PageError />}>
           <Route index element={<TodayPage />} />
+          <Route path="bells" element={<BellsPage />} />
+          <Route path="signal" element={<SignalPage />} />
           <Route path="week" element={<WeekPage />} />
           <Route path="schedule" element={<SchedulePage />} />
           <Route path="classes" element={<ClassesPage />} />
@@ -50,7 +55,9 @@ export default function App() {
   return (
     <AuthProvider>
       <DataProvider>
-        <RouterProvider router={router} />
+        <ReceiptProvider>
+          <RouterProvider router={router} />
+        </ReceiptProvider>
       </DataProvider>
     </AuthProvider>
   );

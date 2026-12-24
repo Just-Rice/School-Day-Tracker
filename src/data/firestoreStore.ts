@@ -165,7 +165,7 @@ function track(onError: OnError | undefined, unsub: Unsubscribe): Unsubscribe {
 }
 
 const save = (p: Promise<unknown>) => settleWrite(p, graceMs(2500), reportLate, friendlySaveError);
-const remove = (p: Promise<unknown>) => settleWrite(p, graceMs(2500), reportLate);
+const settleDelete = (p: Promise<unknown>) => settleWrite(p, graceMs(2500), reportLate);
 
 /**
  * Refuses data over the account limits before it's written. The rules would refuse it anyway,
@@ -197,13 +197,52 @@ export function createFirestoreStore(uid: string): DataStore {
   const r = refs(db, uid);
   const fail = (onError?: OnError) => (e: unknown) => onError?.(friendlyFirestoreError(e), 'listen');
 
+  // Changes the server hasn't confirmed. Firestore marks every record that has one, also after the
+  // app was closed and opened again offline; a deleted record is gone, so deletes are counted here.
+  const waiting = { user: 0, classes: 0, assignments: 0, deletes: 0 };
+  const pendingListeners = new Set<(n: number) => void>();
+  const total = () => waiting.user + waiting.classes + waiting.assignments + waiting.deletes;
+  const setWaiting = (k: keyof typeof waiting, n: number) => {
+    if (waiting[k] === n) return;
+    waiting[k] = n;
+    pendingListeners.forEach((l) => l(total()));
+  };
+  const remove = (p: Promise<unknown>) => {
+    setWaiting('deletes', waiting.deletes + 1);
+    const done = () => setWaiting('deletes', waiting.deletes - 1);
+    p.then(done, done);
+    return settleDelete(p);
+  };
+  /** a collection's records, called when one changes (not when only its sync state does) */
+  const list = <T extends { id: string }>(k: 'classes' | 'assignments', cb: (items: T[]) => void, onError?: OnError) => {
+    let first = true;
+    return onSnapshot(
+      r[k],
+      { includeMetadataChanges: true },
+      (s) => {
+        setWaiting(k, s.docs.filter((d) => d.metadata.hasPendingWrites).length);
+        if (first || s.docChanges().length > 0) cb(s.docs.map((d) => fromItemDoc<T>(d)));
+        first = false;
+      },
+      fail(onError),
+    );
+  };
+
   return {
     kind: 'firestore',
 
     subscribeProfile(cb, onError) {
       return track(
         onError,
-        onSnapshot(r.user, (s) => cb(fromFirestoreProfile(s.data())), fail(onError)),
+        onSnapshot(
+          r.user,
+          { includeMetadataChanges: true },
+          (s) => {
+            setWaiting('user', s.metadata.hasPendingWrites ? 1 : 0);
+            cb(fromFirestoreProfile(s.data()));
+          },
+          fail(onError),
+        ),
       );
     },
     saveProfile(p, changedDates?: readonly ISODate[]) {
@@ -231,7 +270,7 @@ export function createFirestoreStore(uid: string): DataStore {
     subscribeClasses(cb, onError) {
       return track(
         onError,
-        onSnapshot(r.classes, (s) => cb(s.docs.map((d) => fromItemDoc<ClassInfo>(d))), fail(onError)),
+        list<ClassInfo>('classes', cb, onError),
       );
     },
     saveClass(c, changed) {
@@ -244,7 +283,7 @@ export function createFirestoreStore(uid: string): DataStore {
     subscribeAssignments(cb, onError) {
       return track(
         onError,
-        onSnapshot(r.assignments, (s) => cb(s.docs.map((d) => fromItemDoc<Assignment>(d))), fail(onError)),
+        list<Assignment>('assignments', cb, onError),
       );
     },
     saveAssignment(a, changed) {
@@ -252,6 +291,12 @@ export function createFirestoreStore(uid: string): DataStore {
     },
     deleteAssignment(id) {
       return remove(deleteDoc(doc(r.assignments, id)));
+    },
+
+    subscribePending(cb) {
+      pendingListeners.add(cb);
+      cb(total());
+      return () => pendingListeners.delete(cb);
     },
   };
 }

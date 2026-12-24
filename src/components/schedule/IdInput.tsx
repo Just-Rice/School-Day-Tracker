@@ -28,7 +28,6 @@ export default function IdInput({ value, taken, onCommit, label, disabled }: { v
   return (
     <span className="id-input">
       <input
-        className="mono"
         aria-label={label}
         value={text}
         disabled={disabled}

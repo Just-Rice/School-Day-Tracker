@@ -67,7 +67,6 @@ describe('constants', () => {
     expect(ids).toEqual(['homework', 'test', 'quiz', 'project', 'essay', 'reading', 'lab', 'other']);
     for (const t of ASSIGNMENT_TYPES) {
       expect(t.label).toBeTruthy();
-      expect(t.emoji).toBeTruthy();
     }
     expect(typeInfo('lab').label).toBe('Lab');
     expect(typeInfo('nonsense').id).toBe('other');
